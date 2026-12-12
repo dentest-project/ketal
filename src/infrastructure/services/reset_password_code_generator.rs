@@ -1,0 +1,3 @@
+mod uuid_reset_password_code_generator;
+
+pub use uuid_reset_password_code_generator::UuidResetPasswordCodeGenerator;

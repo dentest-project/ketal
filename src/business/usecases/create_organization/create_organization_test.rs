@@ -1,10 +1,10 @@
 use super::{CreateOrganization, CreateOrganizationError, CreateOrganizationInput};
 use crate::business::{
-    EntityBuilder,
+    EntityBuilder, RelationshipBuilder,
     entities::{
         organization::{OrganizationBuilder, organization_gateway::InMemoryOrganizationGateway},
         organization_user::{
-            OrganizationUser,
+            OrganizationUserBuilder,
             organization_user_gateway::{InMemoryOrganizationUserGateway, OrganizationUserGateway},
         },
         user::UserBuilder,
@@ -61,7 +61,7 @@ async fn makes_the_authenticated_user_an_organization_admin() -> Result<(), Box<
         .make_authenticated_user_admin(&organization, &user)
         .await?;
 
-    let mut expected_membership = OrganizationUser::new(&organization, &user);
+    let mut expected_membership = OrganizationUserBuilder::between(&organization, &user).build();
     expected_membership.make_admin();
     assert_eq!(
         organization_user_gateway

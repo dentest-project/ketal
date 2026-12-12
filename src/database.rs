@@ -1,3 +1,4 @@
+use crate::business::error::GatewayError;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::sync::LazyLock;
 
@@ -18,4 +19,14 @@ fn database_url() -> String {
 
 pub(crate) fn shared_pg_pool() -> &'static PgPool {
     &SHARED_PG_POOL
+}
+
+impl From<sqlx::Error> for GatewayError {
+    fn from(error: sqlx::Error) -> Self {
+        gateway_error_from(error)
+    }
+}
+
+pub(crate) fn gateway_error_from(error: sqlx::Error) -> GatewayError {
+    GatewayError::new(error.to_string())
 }

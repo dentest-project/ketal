@@ -6,19 +6,22 @@ mod add_user_to_organization_test;
 
 use crate::{
     business::{
-        RequestContext,
+        RelationshipBuilder, RequestContext,
         entities::{
             organization::{
                 Organization,
                 organization_gateway::{OrganizationGateway, OrganizationGatewayError},
             },
             organization_user::{
-                OrganizationUser,
+                OrganizationUser, OrganizationUserBuilder,
                 organization_user_gateway::{
                     OrganizationUserGateway, OrganizationUserGatewayError,
                 },
             },
-            user::{User, user_gateway::UserGateway},
+            user::{
+                User,
+                user_gateway::{UserGateway, UserGatewayError},
+            },
         },
         error::{
             GatewayError, OrganizationNotFoundError, UnexpectedError,
@@ -69,6 +72,15 @@ impl From<OrganizationUserGatewayError> for AddUserToOrganizationError {
             OrganizationUserGatewayError::UserAlreadyPartOfOrganization(error) => error.into(),
             OrganizationUserGatewayError::Gateway(error) => error.into(),
             OrganizationUserGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
+
+impl From<UserGatewayError> for AddUserToOrganizationError {
+    fn from(error: UserGatewayError) -> Self {
+        match error {
+            UserGatewayError::Gateway(error) => error.into(),
+            UserGatewayError::Unexpected(error) => error.into(),
         }
     }
 }
@@ -137,7 +149,7 @@ impl AddUserToOrganization {
         organization: &Organization,
         user_to_add: &User,
     ) -> Result<OrganizationUser, AddUserToOrganizationError> {
-        let membership = OrganizationUser::new(organization, user_to_add);
+        let membership = OrganizationUserBuilder::between(organization, user_to_add).build();
         self.organization_user_gateway.save(&membership).await?;
 
         Ok(membership)

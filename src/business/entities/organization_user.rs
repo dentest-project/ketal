@@ -1,5 +1,8 @@
+pub mod organization_user_builder;
 pub mod organization_user_gateway;
 pub mod organization_user_presenter;
+
+pub use organization_user_builder::OrganizationUserBuilder;
 
 use super::{organization::Organization, user::User};
 use crate::business::error::UserNotAllowedToAdministrateOrganizationError;
@@ -22,15 +25,7 @@ pub struct OrganizationUser {
 }
 
 impl OrganizationUser {
-    pub fn new(organization: &Organization, user: &User) -> Self {
-        Self {
-            organization: organization.clone(),
-            user: user.clone(),
-            permissions: Vec::new(),
-        }
-    }
-
-    pub fn make_admin(&mut self) {
+    pub(crate) fn make_admin(&mut self) {
         if !self.permissions.contains(&OrganizationPermission::Admin) {
             self.permissions.push(OrganizationPermission::Admin);
         }
@@ -40,7 +35,7 @@ impl OrganizationUser {
         self.permissions.contains(&permission)
     }
 
-    pub fn ensure_can_administrate(
+    pub(crate) fn ensure_can_administrate(
         &self,
     ) -> Result<(), UserNotAllowedToAdministrateOrganizationError> {
         if self.has_permission(OrganizationPermission::Admin) {
@@ -53,9 +48,9 @@ impl OrganizationUser {
 
 #[cfg(test)]
 mod tests {
-    use super::{OrganizationPermission, OrganizationUser};
+    use super::{OrganizationPermission, OrganizationUserBuilder};
     use crate::business::{
-        EntityBuilder,
+        EntityBuilder, RelationshipBuilder,
         entities::{organization::OrganizationBuilder, user::UserBuilder},
         error::UserNotAllowedToAdministrateOrganizationError,
     };
@@ -66,7 +61,7 @@ mod tests {
             .with_name("Dental Team".to_owned())
             .build();
         let user = UserBuilder::init().build();
-        let membership = OrganizationUser::new(&organization, &user);
+        let membership = OrganizationUserBuilder::between(&organization, &user).build();
 
         assert_eq!(membership.organization, organization);
         assert_eq!(membership.user, user);
@@ -81,7 +76,7 @@ mod tests {
     fn grants_administrator_permission_without_duplicates() {
         let organization = OrganizationBuilder::init().build();
         let user = UserBuilder::init().build();
-        let mut membership = OrganizationUser::new(&organization, &user);
+        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
 
         membership.make_admin();
         membership.make_admin();
@@ -95,7 +90,7 @@ mod tests {
     -> Result<(), serde_json::Error> {
         let organization = OrganizationBuilder::init().build();
         let user = UserBuilder::init().build();
-        let mut membership = OrganizationUser::new(&organization, &user);
+        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
         membership.permissions =
             serde_json::from_str(r#"["project_create", "project_write", "read"]"#)?;
 

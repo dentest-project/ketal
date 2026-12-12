@@ -21,12 +21,6 @@ pub enum ProjectGatewayError {
     Unexpected(#[from] UnexpectedError),
 }
 
-impl From<sqlx::Error> for ProjectGatewayError {
-    fn from(error: sqlx::Error) -> Self {
-        Self::Gateway(error.into())
-    }
-}
-
 impl From<PathGatewayError> for ProjectGatewayError {
     fn from(error: PathGatewayError) -> Self {
         match error {

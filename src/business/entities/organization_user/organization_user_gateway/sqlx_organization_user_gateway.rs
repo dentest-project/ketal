@@ -14,6 +14,12 @@ use crate::business::{
 use crate::infrastructure::transaction::sqlx_transaction_manager::current_connection;
 use sqlx::{Row, types::Json};
 
+impl From<sqlx::Error> for super::OrganizationUserGatewayError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Gateway(crate::database::gateway_error_from(error))
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct SqlxOrganizationUserGateway;
 
@@ -118,11 +124,11 @@ mod tests {
     use super::SqlxOrganizationUserGateway;
     use crate::{
         business::{
-            EntityBuilder,
+            EntityBuilder, RelationshipBuilder,
             entities::{
                 organization::OrganizationBuilder,
                 organization_user::{
-                    OrganizationUser,
+                    OrganizationUserBuilder,
                     organization_user_gateway::{
                         OrganizationUserGateway, OrganizationUserGatewayError,
                     },
@@ -143,7 +149,7 @@ mod tests {
         let gateway = SqlxOrganizationUserGateway::new();
         let organization = OrganizationBuilder::init().build();
         let user = UserBuilder::init().build();
-        let membership = OrganizationUser::new(&organization, &user);
+        let membership = OrganizationUserBuilder::between(&organization, &user).build();
 
         assert!(matches!(
             gateway.find_by_user(&user).await,
@@ -174,7 +180,7 @@ mod tests {
                     .with_email("stored-user@example.com".to_owned())
                     .with_password("stored-password".to_owned())
                     .build();
-                let mut membership = OrganizationUser::new(&organization, &user);
+                let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
                 membership.make_admin();
 
                 {

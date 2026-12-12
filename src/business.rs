@@ -6,5 +6,5 @@ pub mod request_context;
 pub mod services;
 pub mod usecases;
 
-pub use entity_builder::EntityBuilder;
+pub use entity_builder::{EntityBuilder, RelationshipBuilder};
 pub use request_context::RequestContext;

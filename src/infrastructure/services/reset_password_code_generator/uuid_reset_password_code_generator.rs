@@ -1,4 +1,4 @@
-use super::ResetPasswordCodeGenerator;
+use crate::business::services::ResetPasswordCodeGenerator;
 use uuid::Uuid;
 
 #[derive(Default)]

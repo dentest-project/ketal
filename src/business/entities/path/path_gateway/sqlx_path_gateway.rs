@@ -4,6 +4,12 @@ use sqlx::{PgConnection, Row, postgres::PgRow};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
+impl From<sqlx::Error> for PathGatewayError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Gateway(crate::database::gateway_error_from(error))
+    }
+}
+
 pub(crate) async fn find_by_ids(
     connection: &mut PgConnection,
     ids: &[Uuid],

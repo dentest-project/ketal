@@ -9,6 +9,12 @@ use crate::infrastructure::transaction::sqlx_transaction_manager::current_connec
 use sqlx::{Row, postgres::PgRow};
 use uuid::Uuid;
 
+impl From<sqlx::Error> for super::OrganizationGatewayError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Gateway(crate::database::gateway_error_from(error))
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct SqlxOrganizationGateway;
 

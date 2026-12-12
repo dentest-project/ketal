@@ -17,6 +17,12 @@ use sqlx::{Row, postgres::PgRow};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+impl From<sqlx::Error> for ProjectGatewayError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Gateway(crate::database::gateway_error_from(error))
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct SqlxProjectGateway;
 

@@ -21,12 +21,6 @@ pub enum OrganizationGatewayError {
     Unexpected(#[from] UnexpectedError),
 }
 
-impl From<sqlx::Error> for OrganizationGatewayError {
-    fn from(error: sqlx::Error) -> Self {
-        Self::Gateway(error.into())
-    }
-}
-
 pub type GatewayResult<T> = Result<T, OrganizationGatewayError>;
 pub type GatewayFuture<'a, T> = Pin<Box<dyn Future<Output = GatewayResult<T>> + Send + 'a>>;
 

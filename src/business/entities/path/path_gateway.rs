@@ -9,9 +9,3 @@ pub enum PathGatewayError {
     #[error(transparent)]
     Unexpected(#[from] UnexpectedError),
 }
-
-impl From<sqlx::Error> for PathGatewayError {
-    fn from(error: sqlx::Error) -> Self {
-        Self::Gateway(error.into())
-    }
-}

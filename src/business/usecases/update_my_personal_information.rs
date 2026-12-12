@@ -4,7 +4,10 @@ mod update_my_personal_information_input;
 use crate::{
     business::{
         RequestContext,
-        entities::user::{User, user_gateway::UserGateway},
+        entities::user::{
+            User,
+            user_gateway::{UserGateway, UserGatewayError},
+        },
         error::{
             GatewayError, PasswordEncoderError, UnexpectedError, UserAlreadyExistsError,
             use_case_error,
@@ -15,6 +18,7 @@ use crate::{
     infrastructure::guards::AuthenticatedUserGuard,
 };
 use jsonrpc_usecase::{UseCase, current_context};
+use macros::Transactional;
 use std::sync::Arc;
 
 pub use update_my_personal_information_input::UpdateMyPersonalInformationInput;
@@ -33,6 +37,16 @@ use_case_error! {
     }
 }
 
+impl From<UserGatewayError> for UpdateMyPersonalInformationError {
+    fn from(error: UserGatewayError) -> Self {
+        match error {
+            UserGatewayError::Gateway(error) => error.into(),
+            UserGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
+
+#[Transactional]
 #[UseCase(guards = [AuthenticatedUserGuard])]
 impl UpdateMyPersonalInformation {
     async fn execute(
@@ -40,44 +54,70 @@ impl UpdateMyPersonalInformation {
         input: UpdateMyPersonalInformationInput,
     ) -> Result<UserDetailedOutput, UpdateMyPersonalInformationError> {
         let context = current_context::<RequestContext>().ok_or(UnexpectedError)?;
-        let user = context.user.clone().ok_or(UnexpectedError)?;
+        let mut authenticated_user = context.user.clone().ok_or(UnexpectedError)?;
 
-        self.update_user(user, input).await
+        self.ensure_username_and_email_are_not_used_by_another_user(
+            &authenticated_user,
+            &input.username,
+            &input.email,
+        )
+        .await?;
+        let encoded_password = self.encode_new_password(input.password.as_deref())?;
+        self.update_personal_information(
+            &mut authenticated_user,
+            input.username,
+            input.email,
+            encoded_password,
+        )
+        .await?;
+
+        Ok((&authenticated_user).into())
     }
 
-    async fn update_user(
+    async fn ensure_username_and_email_are_not_used_by_another_user(
         &self,
-        mut user: User,
-        input: UpdateMyPersonalInformationInput,
-    ) -> Result<UserDetailedOutput, UpdateMyPersonalInformationError> {
+        authenticated_user: &User,
+        username: &str,
+        email: &str,
+    ) -> Result<(), UpdateMyPersonalInformationError> {
         if self
             .user_gateway
-            .find_one_by_email_or_username_excluding_user(&input.email, &input.username, &user)
+            .find_one_by_email_or_username_excluding_user(email, username, authenticated_user)
             .await?
             .is_some()
         {
             return Err(UserAlreadyExistsError.into());
         }
 
-        let encoded_password = input
-            .password
-            .as_deref()
+        Ok(())
+    }
+
+    fn encode_new_password(
+        &self,
+        password: Option<&str>,
+    ) -> Result<Option<String>, UpdateMyPersonalInformationError> {
+        Ok(password
             .map(|password| self.password_encoder.encode(password))
-            .transpose()?;
+            .transpose()?)
+    }
 
-        user.update_personal_information(input.username, input.email, encoded_password);
-        self.user_gateway.save(&user).await?;
+    async fn update_personal_information(
+        &self,
+        authenticated_user: &mut User,
+        username: String,
+        email: String,
+        encoded_password: Option<String>,
+    ) -> Result<(), UpdateMyPersonalInformationError> {
+        authenticated_user.update_personal_information(username, email, encoded_password);
+        self.user_gateway.save(authenticated_user).await?;
 
-        Ok((&user).into())
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        UpdateMyPersonalInformation, UpdateMyPersonalInformationError,
-        UpdateMyPersonalInformationInput,
-    };
+    use super::{UpdateMyPersonalInformation, UpdateMyPersonalInformationError};
     use crate::business::{
         EntityBuilder,
         entities::user::{
@@ -85,6 +125,7 @@ mod tests {
             user_gateway::{InMemoryUserGateway, UserGateway},
         },
         services::password_encoder::PasswordEncoderDouble,
+        usecases::update_my_personal_information::UpdateMyPersonalInformationInput,
     };
     use jsonrpc_usecase::UseCaseExecutionError;
     use std::{error::Error, io, sync::Arc};
@@ -97,7 +138,11 @@ mod tests {
         );
 
         let result = use_case
-            .execute(update_input("alice", "alice@example.com", None))
+            .execute(UpdateMyPersonalInformationInput {
+                username: "alice".to_owned(),
+                email: "alice@example.com".to_owned(),
+                password: None,
+            })
             .await;
 
         assert!(matches!(
@@ -112,26 +157,34 @@ mod tests {
     async fn updates_username_and_email_without_changing_an_omitted_password()
     -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
-        let user = user("alice", "alice@example.com", "old-encoded-password");
-        user_gateway.save(&user).await?;
+        let mut authenticated_user = user("alice", "alice@example.com", "old-encoded-password");
+        user_gateway.save(&authenticated_user).await?;
         let password_encoder = Arc::new(PasswordEncoderDouble::encoding("unused-password"));
         let use_case = update_use_case(user_gateway.clone(), password_encoder.clone());
 
-        let output = use_case
-            .update_user(
-                user,
-                update_input("alice-updated", "alice-updated@example.com", None),
+        use_case
+            .ensure_username_and_email_are_not_used_by_another_user(
+                &authenticated_user,
+                "alice-updated",
+                "alice-updated@example.com",
+            )
+            .await?;
+        let encoded_password = use_case.encode_new_password(None)?;
+        use_case
+            .update_personal_information(
+                &mut authenticated_user,
+                "alice-updated".to_owned(),
+                "alice-updated@example.com".to_owned(),
+                encoded_password,
             )
             .await?;
 
-        assert_eq!(output.username, "alice-updated");
-        assert_eq!(output.email, "alice-updated@example.com");
         assert!(password_encoder.received_password().is_none());
-
         let saved_user = user_gateway
             .find_one_by_email_or_username("alice-updated@example.com", "alice-updated")
             .await?
             .ok_or_else(|| io::Error::other("updated user should be saved"))?;
+        assert_eq!(saved_user, authenticated_user);
         assert_eq!(saved_user.username(), "alice-updated");
         assert_eq!(saved_user.email(), "alice-updated@example.com");
         assert_eq!(saved_user.password(), "old-encoded-password");
@@ -142,15 +195,18 @@ mod tests {
     #[tokio::test]
     async fn encodes_and_changes_a_provided_password() -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
-        let user = user("alice", "alice@example.com", "old-encoded-password");
-        user_gateway.save(&user).await?;
+        let mut authenticated_user = user("alice", "alice@example.com", "old-encoded-password");
+        user_gateway.save(&authenticated_user).await?;
         let password_encoder = Arc::new(PasswordEncoderDouble::encoding("new-encoded-password"));
         let use_case = update_use_case(user_gateway.clone(), password_encoder.clone());
 
+        let encoded_password = use_case.encode_new_password(Some("new-password"))?;
         use_case
-            .update_user(
-                user,
-                update_input("alice", "alice@example.com", Some("new-password")),
+            .update_personal_information(
+                &mut authenticated_user,
+                "alice".to_owned(),
+                "alice@example.com".to_owned(),
+                encoded_password,
             )
             .await?;
 
@@ -158,7 +214,6 @@ mod tests {
             password_encoder.received_password().as_deref(),
             Some("new-password")
         );
-
         let saved_user = user_gateway
             .find_one_by_email_or_username("alice@example.com", "alice")
             .await?
@@ -175,13 +230,16 @@ mod tests {
         let other_user = user("bob", "bob@example.com", "bob-password");
         user_gateway.save(&authenticated_user).await?;
         user_gateway.save(&other_user).await?;
-        let password_encoder = Arc::new(PasswordEncoderDouble::encoding("unused-password"));
-        let use_case = update_use_case(user_gateway, password_encoder.clone());
+        let use_case = update_use_case(
+            user_gateway,
+            Arc::new(PasswordEncoderDouble::encoding("unused-password")),
+        );
 
         let result = use_case
-            .update_user(
-                authenticated_user,
-                update_input("alice", "BOB@EXAMPLE.COM", Some("new-password")),
+            .ensure_username_and_email_are_not_used_by_another_user(
+                &authenticated_user,
+                "alice",
+                "BOB@EXAMPLE.COM",
             )
             .await;
 
@@ -189,7 +247,6 @@ mod tests {
             result,
             Err(UpdateMyPersonalInformationError::UserAlreadyExists(_))
         ));
-        assert!(password_encoder.received_password().is_none());
 
         Ok(())
     }
@@ -210,17 +267,5 @@ mod tests {
             .with_email(email.to_owned())
             .with_password(password.to_owned())
             .build()
-    }
-
-    fn update_input(
-        username: &str,
-        email: &str,
-        password: Option<&str>,
-    ) -> UpdateMyPersonalInformationInput {
-        UpdateMyPersonalInformationInput {
-            username: username.to_owned(),
-            email: email.to_owned(),
-            password: password.map(str::to_owned),
-        }
     }
 }

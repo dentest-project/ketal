@@ -2,7 +2,7 @@ use crate::{
     business::{
         entities::user::User,
         error::TokenGeneratorError,
-        services::{TokenGenerator, TokenGeneratorResult},
+        services::{TokenGenerator, TokenGeneratorResult, token_generator::TokenSubject},
     },
     infrastructure::config::jwt_secrets,
 };
@@ -31,12 +31,13 @@ impl JwtTokenGenerator {
 
 impl TokenGenerator for JwtTokenGenerator {
     fn generate_for(&self, user: &User) -> TokenGeneratorResult<String> {
+        let subject = TokenSubject::from(user);
         let issued_at = get_current_timestamp();
         let claims = JwtClaims {
             iat: issued_at,
             exp: issued_at + TOKEN_LIFETIME_SECONDS,
             roles: vec!["ROLE_USER"],
-            username: user.username(),
+            username: &subject.username,
         };
 
         encode(&Header::new(Algorithm::RS256), &claims, &self.encoding_key)

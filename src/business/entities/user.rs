@@ -7,6 +7,10 @@ mod user_test;
 
 pub use user_builder::UserBuilder;
 
+use crate::business::{
+    error::ResetPasswordRequestTooEarlyError,
+    services::{PasswordDecoder, PasswordDecoderResult},
+};
 use std::time::{Duration, SystemTime};
 use uuid::Uuid;
 
@@ -24,42 +28,23 @@ pub struct User {
 }
 
 impl User {
-    pub(crate) fn email(&self) -> &str {
-        &self.email
+    pub(crate) fn has_password(
+        &self,
+        password: &str,
+        password_decoder: &dyn PasswordDecoder,
+    ) -> PasswordDecoderResult<bool> {
+        password_decoder.matches(password, &self.password)
     }
 
-    pub(crate) fn username(&self) -> &str {
-        &self.username
-    }
-
-    pub(crate) fn password(&self) -> &str {
-        &self.password
-    }
-
-    pub(crate) fn reset_password_code(&self) -> Option<&str> {
-        self.reset_password_code.as_deref()
-    }
-
-    pub(crate) fn is_reset_password_request_cooldown_expired(&self) -> bool {
-        self.reset_password_request_remaining_cooldown_minutes()
-            .is_none()
-    }
-
-    pub(crate) fn reset_password_request_remaining_cooldown_minutes(&self) -> Option<u64> {
-        let last_reset_password_request = self.last_reset_password_request?;
-        let elapsed = SystemTime::now()
-            .duration_since(last_reset_password_request)
-            .unwrap_or(Duration::ZERO);
-
-        if elapsed >= RESET_PASSWORD_REQUEST_COOLDOWN {
-            return None;
+    pub(crate) fn ensure_can_request_password_reset(
+        &self,
+    ) -> Result<(), ResetPasswordRequestTooEarlyError> {
+        match self.reset_password_request_remaining_cooldown_minutes() {
+            Some(remaining_minutes) => {
+                Err(ResetPasswordRequestTooEarlyError::new(remaining_minutes))
+            }
+            None => Ok(()),
         }
-
-        let remaining_cooldown = RESET_PASSWORD_REQUEST_COOLDOWN - elapsed;
-        let seconds =
-            remaining_cooldown.as_secs() + u64::from(remaining_cooldown.subsec_nanos() > 0);
-
-        Some(seconds.div_ceil(60).max(1))
     }
 
     pub(crate) fn define_reset_password_code(&mut self, code: String) {
@@ -84,5 +69,22 @@ impl User {
         if let Some(password) = password {
             self.password = password;
         }
+    }
+
+    fn reset_password_request_remaining_cooldown_minutes(&self) -> Option<u64> {
+        let last_reset_password_request = self.last_reset_password_request?;
+        let elapsed = SystemTime::now()
+            .duration_since(last_reset_password_request)
+            .unwrap_or(Duration::ZERO);
+
+        if elapsed >= RESET_PASSWORD_REQUEST_COOLDOWN {
+            return None;
+        }
+
+        let remaining_cooldown = RESET_PASSWORD_REQUEST_COOLDOWN - elapsed;
+        let seconds =
+            remaining_cooldown.as_secs() + u64::from(remaining_cooldown.subsec_nanos() > 0);
+
+        Some(seconds.div_ceil(60).max(1))
     }
 }

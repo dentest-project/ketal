@@ -13,6 +13,7 @@
 
 - The `execute` method must explicitly show the business steps in execution order. Do not delegate the entire workflow to one method that does everything.
 - Extract individual steps into methods named after the business rule or operation they perform. Keep retrieval, authorization, creation, persistence, and presentation responsibilities clear.
+- A step that only reads like a sentence when it calls the entity directly may stay inline in `execute`, for example `user.ensure_can_request_password_reset()?;`.
 - Use cases coordinate entity retrieval, missing-entity errors, authorization checks, persistence, and presentation. Delegate entity-specific rules to the relevant entity.
 - Check the authenticated user's rights on the target resource before performing protected changes. Permissions on another resource do not authorize the operation.
 - For example, `AddUserToOrganization::execute` shows these business steps before presenting the result:
@@ -26,8 +27,32 @@
 - Entities enforce their own business rules and permission checks through methods such as `ensure_can_administrate`, returning the appropriate typed error when a rule fails.
 - For a found `OrganizationUser`, call `ensure_can_administrate()` and propagate its `UserNotAllowedToAdministrateOrganizationError`; do not duplicate its permission logic in the use case.
 - Handle a missing lookup result directly with the appropriate error. If the authenticated user has no membership in the target organization, return `UserNotAllowedToAdministrateOrganizationError` from the use case.
-- Never construct a replacement entity for a missing lookup result just to run a business-rule check. For example, do not fall back to `OrganizationUser::new(...)` when looking up the authenticated user's membership. Construct new entities only in an explicit creation step.
+- Never construct a replacement entity for a missing lookup result just to run a business-rule check. For example, do not fall back to `OrganizationUserBuilder::between(...)` when looking up the authenticated user's membership. Construct new entities only in an explicit creation step.
 - Keep implementation helpers private unless callers need them. In particular, `has_permission` is private; callers use the entity's business methods.
+- Expose readable business methods, not core properties. Entities have no getters for their fields in production code: `User::has_password(password, decoder)` instead of `password()`, `User::ensure_can_request_password_reset()` instead of reading the cooldown. Test-only readers live in the entity's `*_test.rs` / `*_test_stub.rs`.
+
+## Entity Creation
+
+- Builders are the only way to create a new entity. Entities have no public constructor.
+- A standalone entity uses `EntityBuilder`: `UserBuilder::init().with_username(...).build()`.
+- An entity that only exists between two others uses `RelationshipBuilder`: `OrganizationUserBuilder::between(&organization, &user).build()`.
+- Builders set initial state only. Business operations after creation, such as granting permissions with `make_admin()`, stay on the entity.
+- Gateway implementations rebuild persisted entities directly from rows; builders are for new entities.
+
+## Entity Privacy and Infrastructure
+
+- Everything that reads or writes an entity's fields is a child module of that entity: its builder, its gateway implementations (`sqlx_*_gateway.rs`, `in_memory_*_gateway.rs`), its presenter and its tests. Rust privacy then keeps the fields closed to use cases.
+- Infrastructure code that is not a gateway (services, reactions) reads an entity through a presenter: the entity's `*_presenter.rs` implements `From<&Entity>` for a business-side type (`TokenSubject` next to the `TokenGenerator` port, `ResetPasswordRequestRecipient` in `usecases/outputs/user`).
+- Dependencies point inward: entities, presenters and outputs never import from `infrastructure`.
+- `business/services` holds service traits and their test doubles. Implementations (`Argon2PasswordEncoder`, `JwtTokenGenerator`, ...) live in `infrastructure/services`.
+- Business code does not depend on `sqlx`. Conversions from `sqlx::Error` live next to the SQLx code (`database.rs` and the `sqlx_*_gateway.rs` files).
+
+## Transactions
+
+- Every use case that uses a gateway is `#[Transactional]`, and its error type declares `Gateway(GatewayError)` and `Unexpected(UnexpectedError)`.
+- SQLx gateways always use `current_connection()` and fail with `UnexpectedError` outside a transaction.
+- Code that calls a gateway outside a use case, such as `RequestContextBuilder` or a reaction, wraps the call in `run_in_transaction`.
+- Each gateway has its own error enum (`UserGatewayError`, `OrganizationGatewayError`, ...); use cases map every variant explicitly, turning impossible ones into `UnexpectedError`.
 - Creating a membership must not implicitly grant or copy permissions. Grant permissions only when the use case explicitly requires it; adding a user to an organization creates a membership without permissions.
 
 ## Presenters and Outputs

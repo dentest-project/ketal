@@ -1,77 +1,94 @@
+use crate::business::{
+    EntityBuilder, entities::user::UserBuilder, error::ResetPasswordRequestTooEarlyError,
+    services::password_decoder::PasswordDecoderDouble,
+};
+use std::time::{Duration, SystemTime};
 use uuid::Uuid;
 
+/// Test-only readers: production code never reads these core properties outside the
+/// user module (gateways and presenters are part of it).
 impl super::User {
     pub(crate) fn id(&self) -> Uuid {
         self.id
+    }
+
+    pub(crate) fn username(&self) -> &str {
+        &self.username
+    }
+
+    pub(crate) fn email(&self) -> &str {
+        &self.email
+    }
+
+    pub(crate) fn password(&self) -> &str {
+        &self.password
+    }
+
+    pub(crate) fn reset_password_code(&self) -> Option<&str> {
+        self.reset_password_code.as_deref()
     }
 }
 
 #[test]
 fn defines_reset_password_code_and_updates_last_request_date() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
     let mut user = UserBuilder::init().build();
-    let before = std::time::SystemTime::now();
+    let before = SystemTime::now();
 
     user.define_reset_password_code("reset-code".to_owned());
 
-    let last_request = user
-        .last_reset_password_request
-        .expect("last reset password request should be defined");
-    let after = std::time::SystemTime::now();
+    let after = SystemTime::now();
 
     assert_eq!(user.reset_password_code(), Some("reset-code"));
-    assert!(last_request >= before);
-    assert!(last_request <= after);
+    assert!(matches!(
+        user.last_reset_password_request,
+        Some(last_request) if last_request >= before && last_request <= after
+    ));
 }
 
 #[test]
-fn considers_reset_password_request_cooldown_expired_when_no_request_was_made() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
+fn allows_a_password_reset_request_when_no_request_was_made() {
     let user = UserBuilder::init().build();
 
-    assert!(user.is_reset_password_request_cooldown_expired());
+    assert_eq!(user.ensure_can_request_password_reset(), Ok(()));
+}
+
+#[test]
+fn allows_a_password_reset_request_after_two_hours() {
+    let mut user = UserBuilder::init().build();
+    user.last_reset_password_request = Some(SystemTime::now() - Duration::from_secs(121 * 60));
+
+    assert_eq!(user.ensure_can_request_password_reset(), Ok(()));
+}
+
+#[test]
+fn rejects_a_password_reset_request_with_the_remaining_cooldown_minutes() {
+    let mut user = UserBuilder::init().build();
+    user.last_reset_password_request = Some(SystemTime::now() - Duration::from_secs(30 * 60));
+
     assert_eq!(
-        user.reset_password_request_remaining_cooldown_minutes(),
-        None
+        user.ensure_can_request_password_reset(),
+        Err(ResetPasswordRequestTooEarlyError::new(90))
     );
 }
 
 #[test]
-fn considers_reset_password_request_cooldown_expired_after_two_hours() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
+fn checks_a_password_against_the_stored_encoded_password() -> Result<(), Box<dyn std::error::Error>>
+{
+    let user = UserBuilder::init()
+        .with_password("encoded-password".to_owned())
+        .build();
+    let password_decoder = PasswordDecoderDouble::matching(true);
 
-    let mut user = UserBuilder::init().build();
-    user.last_reset_password_request =
-        Some(std::time::SystemTime::now() - std::time::Duration::from_secs(121 * 60));
-
-    assert!(user.is_reset_password_request_cooldown_expired());
+    assert!(user.has_password("secret123", &password_decoder)?);
     assert_eq!(
-        user.reset_password_request_remaining_cooldown_minutes(),
-        None
+        password_decoder.received_matches(),
+        vec![("secret123".to_owned(), "encoded-password".to_owned())]
     );
-}
-
-#[test]
-fn exposes_remaining_reset_password_request_cooldown_minutes_when_not_expired() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
-    let mut user = UserBuilder::init().build();
-    user.last_reset_password_request =
-        Some(std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 60));
-
-    assert!(!user.is_reset_password_request_cooldown_expired());
-    assert_eq!(
-        user.reset_password_request_remaining_cooldown_minutes(),
-        Some(90)
-    );
+    Ok(())
 }
 
 #[test]
 fn resets_password_and_consumes_reset_password_code() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
     let mut user = UserBuilder::init()
         .with_password("old-password".to_owned())
         .build();
@@ -85,8 +102,6 @@ fn resets_password_and_consumes_reset_password_code() {
 
 #[test]
 fn updates_personal_information_without_changing_an_omitted_password() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
     let mut user = UserBuilder::init()
         .with_username("old-username".to_owned())
         .with_email("old-email@example.com".to_owned())
@@ -106,8 +121,6 @@ fn updates_personal_information_without_changing_an_omitted_password() {
 
 #[test]
 fn updates_personal_information_with_a_new_password() {
-    use crate::business::{EntityBuilder, entities::user::UserBuilder};
-
     let mut user = UserBuilder::init()
         .with_password("old-password".to_owned())
         .build();

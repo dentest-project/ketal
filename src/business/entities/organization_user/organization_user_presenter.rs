@@ -15,10 +15,10 @@ impl From<&OrganizationUser> for OrganizationUserDetailedOutput {
 mod tests {
     use super::OrganizationUserDetailedOutput;
     use crate::business::{
-        EntityBuilder,
+        EntityBuilder, RelationshipBuilder,
         entities::{
             organization::OrganizationBuilder,
-            organization_user::{OrganizationPermission, OrganizationUser},
+            organization_user::{OrganizationPermission, OrganizationUserBuilder},
             user::UserBuilder,
         },
     };
@@ -35,7 +35,7 @@ mod tests {
             .with_email("member@example.com".to_owned())
             .with_password("private-password".to_owned())
             .build();
-        let membership = OrganizationUser::new(&organization, &user);
+        let membership = OrganizationUserBuilder::between(&organization, &user).build();
 
         let output = OrganizationUserDetailedOutput::from(&membership);
 
@@ -62,7 +62,7 @@ mod tests {
     fn preserves_and_serializes_membership_permissions() -> Result<(), serde_json::Error> {
         let organization = OrganizationBuilder::init().build();
         let user = UserBuilder::init().build();
-        let mut membership = OrganizationUser::new(&organization, &user);
+        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
         membership.permissions = vec![
             OrganizationPermission::Admin,
             OrganizationPermission::ProjectCreate,

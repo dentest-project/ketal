@@ -1,12 +1,13 @@
 use super::{AddUserToOrganization, AddUserToOrganizationError, AddUserToOrganizationInput};
 use crate::business::{
-    EntityBuilder,
+    EntityBuilder, RelationshipBuilder,
     entities::{
         organization::{
             Organization, OrganizationBuilder, organization_gateway::InMemoryOrganizationGateway,
         },
         organization_user::{
-            OrganizationUser, organization_user_gateway::InMemoryOrganizationUserGateway,
+            OrganizationUser, OrganizationUserBuilder,
+            organization_user_gateway::InMemoryOrganizationUserGateway,
         },
         user::{User, UserBuilder, user_gateway::InMemoryUserGateway},
     },
@@ -49,7 +50,7 @@ async fn admin_adds_user_without_any_permissions() -> Result<(), Box<dyn Error>>
     assert_eq!(user_to_add, fixture.user);
     assert_eq!(
         fixture.membership().await?,
-        Some(OrganizationUser::new(&fixture.organization, &fixture.user))
+        Some(OrganizationUserBuilder::between(&fixture.organization, &fixture.user).build())
     );
     assert_eq!(
         output.organization,
@@ -64,7 +65,7 @@ async fn admin_adds_user_without_any_permissions() -> Result<(), Box<dyn Error>>
 #[tokio::test]
 async fn denies_members_without_admin_permission() -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new().await?;
-    let membership = OrganizationUser::new(&fixture.organization, &fixture.user);
+    let membership = OrganizationUserBuilder::between(&fixture.organization, &fixture.user).build();
     fixture
         .use_case
         .organization_user_gateway
@@ -106,7 +107,8 @@ async fn denies_nonmembers_and_admins_of_other_organizations() -> Result<(), Box
         .organization_gateway
         .save(&other_organization)
         .await?;
-    let mut other_membership = OrganizationUser::new(&other_organization, &outsider);
+    let mut other_membership =
+        OrganizationUserBuilder::between(&other_organization, &outsider).build();
     other_membership.make_admin();
     fixture
         .use_case
@@ -162,7 +164,8 @@ async fn returns_user_not_found() -> Result<(), Box<dyn Error>> {
 async fn rejects_existing_members_and_preserves_their_permissions() -> Result<(), Box<dyn Error>> {
     for is_admin in [false, true] {
         let fixture = Fixture::new().await?;
-        let mut membership = OrganizationUser::new(&fixture.organization, &fixture.user);
+        let mut membership =
+            OrganizationUserBuilder::between(&fixture.organization, &fixture.user).build();
         if is_admin {
             membership.make_admin();
         }
@@ -201,7 +204,8 @@ async fn admin_cannot_add_themselves_again() -> Result<(), Box<dyn Error>> {
         result,
         Err(AddUserToOrganizationError::UserAlreadyPartOfOrganization(_))
     ));
-    let mut expected = OrganizationUser::new(&fixture.organization, &fixture.admin);
+    let mut expected =
+        OrganizationUserBuilder::between(&fixture.organization, &fixture.admin).build();
     expected.make_admin();
     assert_eq!(
         fixture
@@ -238,7 +242,7 @@ async fn repeated_additions_only_create_one_membership() -> Result<(), Box<dyn E
     ));
     assert_eq!(
         fixture.membership().await?,
-        Some(OrganizationUser::new(&fixture.organization, &fixture.user))
+        Some(OrganizationUserBuilder::between(&fixture.organization, &fixture.user).build())
     );
     Ok(())
 }
@@ -311,7 +315,7 @@ impl Fixture {
         use_case.organization_gateway.save(&organization).await?;
         use_case.user_gateway.save(&admin).await?;
         use_case.user_gateway.save(&user).await?;
-        let mut membership = OrganizationUser::new(&organization, &admin);
+        let mut membership = OrganizationUserBuilder::between(&organization, &admin).build();
         membership.make_admin();
         use_case.organization_user_gateway.save(&membership).await?;
 

@@ -26,9 +26,3 @@ impl Error for GatewayError {
         Cow::Borrowed("GatewayError")
     }
 }
-
-impl From<sqlx::Error> for GatewayError {
-    fn from(error: sqlx::Error) -> Self {
-        Self::new(error.to_string())
-    }
-}

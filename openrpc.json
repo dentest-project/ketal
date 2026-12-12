@@ -204,6 +204,10 @@
         {
           "code": 20005,
           "message": "TokenGeneratorError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
         }
       ]
     },
@@ -260,6 +264,10 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
         }
       ]
     },
@@ -299,6 +307,10 @@
         {
           "code": 20002,
           "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
         }
       ]
     },
@@ -345,6 +357,10 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
         }
       ]
     },

@@ -3,14 +3,18 @@ mod login_input;
 mod login_output;
 
 use crate::business::{
-    entities::user::user_gateway::UserGateway,
+    entities::user::{
+        User,
+        user_gateway::{UserGateway, UserGatewayError},
+    },
     error::{
         GatewayError, InvalidCredentialsError, PasswordDecoderError, TokenGeneratorError,
-        use_case_error,
+        UnexpectedError, use_case_error,
     },
     services::{PasswordDecoder, TokenGenerator},
 };
 use jsonrpc_usecase::UseCase;
+use macros::Transactional;
 use std::sync::Arc;
 
 pub use login_input::LoginInput;
@@ -28,28 +32,47 @@ use_case_error! {
         Gateway(GatewayError),
         PasswordDecoder(PasswordDecoderError),
         TokenGenerator(TokenGeneratorError),
+        Unexpected(UnexpectedError),
     }
 }
 
+impl From<UserGatewayError> for LoginError {
+    fn from(error: UserGatewayError) -> Self {
+        match error {
+            UserGatewayError::Gateway(error) => error.into(),
+            UserGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
+
+#[Transactional]
 #[UseCase]
 impl Login {
     async fn execute(&self, input: LoginInput) -> Result<LoginOutput, LoginError> {
-        let user = self
-            .user_gateway
-            .find_one_by_email_or_username(&input.subject, &input.subject)
+        let user = self.retrieve_user(&input.subject).await?;
+        self.ensure_password_matches(&user, &input.password)?;
+        let token = self.generate_token(&user)?;
+
+        Ok(LoginOutput { token })
+    }
+
+    async fn retrieve_user(&self, subject: &str) -> Result<User, LoginError> {
+        self.user_gateway
+            .find_one_by_email_or_username(subject, subject)
             .await?
-            .ok_or(InvalidCredentialsError)?;
+            .ok_or_else(|| InvalidCredentialsError.into())
+    }
 
-        if !self
-            .password_decoder
-            .matches(&input.password, user.password())?
-        {
-            return Err(InvalidCredentialsError.into());
+    fn ensure_password_matches(&self, user: &User, password: &str) -> Result<(), LoginError> {
+        if user.has_password(password, self.password_decoder.as_ref())? {
+            Ok(())
+        } else {
+            Err(InvalidCredentialsError.into())
         }
+    }
 
-        Ok(LoginOutput {
-            token: self.token_generator.generate_for(&user)?,
-        })
+    fn generate_token(&self, user: &User) -> Result<String, LoginError> {
+        Ok(self.token_generator.generate_for(user)?)
     }
 }
 
@@ -57,28 +80,29 @@ impl Login {
 mod tests {
     use super::login_input::LoginInput;
     use super::{Login, LoginError};
-    use crate::business::{
-        EntityBuilder,
-        entities::user::{
-            User, UserBuilder,
-            user_gateway::{InMemoryUserGateway, UserGateway},
-        },
-        services::{
-            password_decoder::{
-                Argon2PasswordDecoder, BcryptPasswordDecoder, MultiplePasswordDecoder,
-                PasswordDecoderDouble,
+    use crate::{
+        business::{
+            EntityBuilder,
+            entities::user::{
+                User, UserBuilder,
+                user_gateway::{InMemoryUserGateway, UserGateway},
             },
-            token_generator::TokenGeneratorDouble,
+            services::{
+                password_decoder::PasswordDecoderDouble, token_generator::TokenGeneratorDouble,
+            },
+        },
+        infrastructure::services::password_decoder::{
+            Argon2PasswordDecoder, BcryptPasswordDecoder, MultiplePasswordDecoder,
         },
     };
     use jsonrpc_usecase::UseCaseExecutionError;
     use serde_json::json;
-    use std::sync::Arc;
+    use std::{error::Error, sync::Arc};
 
     const TEST_BCRYPT_COST: u32 = 4;
 
     #[tokio::test]
-    async fn returns_invalid_credentials_when_user_does_not_exist() {
+    async fn returns_invalid_credentials_when_user_does_not_exist() -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
         let password_decoder = Arc::new(PasswordDecoderDouble::matching(true));
         let token_generator = Arc::new(TokenGeneratorDouble::new("token"));
@@ -87,25 +111,25 @@ mod tests {
             password_decoder: password_decoder.clone(),
             token_generator: token_generator.clone(),
         };
-        let input = login_input("ALICE", "secret123");
 
-        let error = login
-            .execute(input)
-            .await
-            .expect_err("unknown user should be rejected");
+        let result = login.execute(login_input("ALICE", "secret123")?).await;
 
         assert!(matches!(
-            error,
-            UseCaseExecutionError::Execution(LoginError::InvalidCredentials(_))
+            result,
+            Err(UseCaseExecutionError::Execution(
+                LoginError::InvalidCredentials(_)
+            ))
         ));
         assert!(password_decoder.received_matches().is_empty());
         assert!(token_generator.received_usernames().is_empty());
+        Ok(())
     }
 
     #[tokio::test]
-    async fn returns_invalid_credentials_when_password_does_not_match() {
+    async fn returns_invalid_credentials_when_password_does_not_match() -> Result<(), Box<dyn Error>>
+    {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
-        let user = saved_user(user_gateway.as_ref()).await;
+        let user = saved_user(user_gateway.as_ref()).await?;
         let password_decoder = Arc::new(PasswordDecoderDouble::matching(false));
         let token_generator = Arc::new(TokenGeneratorDouble::new("token"));
         let login = Login {
@@ -113,28 +137,27 @@ mod tests {
             password_decoder: password_decoder.clone(),
             token_generator: token_generator.clone(),
         };
-        let input = login_input("alice", "secret123");
 
-        let error = login
-            .execute(input)
-            .await
-            .expect_err("wrong password should be rejected");
+        let result = login.execute(login_input("alice", "secret123")?).await;
 
         assert!(matches!(
-            error,
-            UseCaseExecutionError::Execution(LoginError::InvalidCredentials(_))
+            result,
+            Err(UseCaseExecutionError::Execution(
+                LoginError::InvalidCredentials(_)
+            ))
         ));
         assert_eq!(
             password_decoder.received_matches(),
             vec![("secret123".to_owned(), user.password().to_owned())]
         );
         assert!(token_generator.received_usernames().is_empty());
+        Ok(())
     }
 
     #[tokio::test]
-    async fn returns_token_when_credentials_match_with_username() {
+    async fn returns_token_when_credentials_match_with_username() -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
-        saved_user(user_gateway.as_ref()).await;
+        saved_user(user_gateway.as_ref()).await?;
         let password_decoder = Arc::new(PasswordDecoderDouble::matching(true));
         let token_generator = Arc::new(TokenGeneratorDouble::new("generated-token"));
         let login = Login {
@@ -142,87 +165,81 @@ mod tests {
             password_decoder: password_decoder.clone(),
             token_generator: token_generator.clone(),
         };
-        let input = login_input("alice", "secret123");
 
-        let output = login.execute(input).await.expect("login should succeed");
+        let output = login.execute(login_input("alice", "secret123")?).await?;
 
         assert_eq!(output.token, "generated-token");
         assert_eq!(
             token_generator.received_usernames(),
             vec!["alice".to_owned()]
         );
+        Ok(())
     }
 
     #[tokio::test]
-    async fn returns_token_when_credentials_match_with_email() {
+    async fn returns_token_when_credentials_match_with_email() -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
-        saved_user(user_gateway.as_ref()).await;
-        let password_decoder = Arc::new(PasswordDecoderDouble::matching(true));
-        let token_generator = Arc::new(TokenGeneratorDouble::new("generated-token"));
+        saved_user(user_gateway.as_ref()).await?;
         let login = Login {
             user_gateway,
-            password_decoder,
-            token_generator,
+            password_decoder: Arc::new(PasswordDecoderDouble::matching(true)),
+            token_generator: Arc::new(TokenGeneratorDouble::new("generated-token")),
         };
-        let input = login_input("ALICE@EXAMPLE.COM", "secret123");
 
-        let output = login.execute(input).await.expect("login should succeed");
+        let output = login
+            .execute(login_input("ALICE@EXAMPLE.COM", "secret123")?)
+            .await?;
 
         assert_eq!(output.token, "generated-token");
+        Ok(())
     }
 
     #[tokio::test]
-    async fn returns_token_when_bcrypt_password_matches() {
+    async fn returns_token_when_bcrypt_password_matches() -> Result<(), Box<dyn Error>> {
         let user_gateway = Arc::new(InMemoryUserGateway::default());
         saved_user_with_password(
             user_gateway.as_ref(),
-            bcrypt::hash("secret123", TEST_BCRYPT_COST).expect("password should hash"),
+            bcrypt::hash("secret123", TEST_BCRYPT_COST)?,
         )
-        .await;
-        let password_decoder = Arc::new(MultiplePasswordDecoder::new(vec![
-            Arc::new(Argon2PasswordDecoder::new()),
-            Arc::new(BcryptPasswordDecoder::new()),
-        ]));
-        let token_generator = Arc::new(TokenGeneratorDouble::new("generated-token"));
+        .await?;
         let login = Login {
             user_gateway,
-            password_decoder,
-            token_generator,
+            password_decoder: Arc::new(MultiplePasswordDecoder::new(vec![
+                Arc::new(Argon2PasswordDecoder::new()),
+                Arc::new(BcryptPasswordDecoder::new()),
+            ])),
+            token_generator: Arc::new(TokenGeneratorDouble::new("generated-token")),
         };
-        let input = login_input("alice", "secret123");
 
-        let output = login
-            .execute(input)
-            .await
-            .expect("bcrypt login should succeed");
+        let output = login.execute(login_input("alice", "secret123")?).await?;
 
         assert_eq!(output.token, "generated-token");
+        Ok(())
     }
 
-    async fn saved_user(user_gateway: &dyn UserGateway) -> User {
+    async fn saved_user(user_gateway: &dyn UserGateway) -> Result<User, Box<dyn Error>> {
         saved_user_with_password(user_gateway, "hashed-password".to_owned()).await
     }
 
-    async fn saved_user_with_password(user_gateway: &dyn UserGateway, password: String) -> User {
+    async fn saved_user_with_password(
+        user_gateway: &dyn UserGateway,
+        password: String,
+    ) -> Result<User, Box<dyn Error>> {
         let user = UserBuilder::init()
             .with_username("alice".to_owned())
             .with_email("alice@example.com".to_owned())
             .with_password(password)
             .build();
 
-        user_gateway
-            .save(&user)
-            .await
-            .expect("user should be saved");
+        user_gateway.save(&user).await?;
 
-        user
+        Ok(user)
     }
 
-    fn login_input(subject: &str, password: &str) -> LoginInput {
+    fn login_input(subject: &str, password: &str) -> Result<LoginInput, serde_json::Error> {
         serde_json::from_value(json!({
             "subject": subject,
             "password": password
         }))
-        .expect("login input should deserialize")
     }
 }

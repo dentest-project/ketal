@@ -1,7 +1,7 @@
 use super::RequestPasswordReset;
-use crate::business::{
-    entities::user::user_gateway::SqlxUserGateway,
-    services::reset_password_code_generator::UuidResetPasswordCodeGenerator,
+use crate::{
+    business::entities::user::user_gateway::SqlxUserGateway,
+    infrastructure::services::reset_password_code_generator::UuidResetPasswordCodeGenerator,
 };
 use std::sync::Arc;
 

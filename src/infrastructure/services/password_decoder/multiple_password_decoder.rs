@@ -1,4 +1,4 @@
-use super::{PasswordDecoder, PasswordDecoderResult};
+use crate::business::services::{PasswordDecoder, PasswordDecoderResult};
 use std::sync::Arc;
 
 pub struct MultiplePasswordDecoder {

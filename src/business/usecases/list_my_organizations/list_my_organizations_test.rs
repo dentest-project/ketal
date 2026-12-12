@@ -1,10 +1,10 @@
 use super::{ListMyOrganizations, ListMyOrganizationsError};
 use crate::business::{
-    EntityBuilder,
+    EntityBuilder, RelationshipBuilder,
     entities::{
         organization::OrganizationBuilder,
         organization_user::{
-            OrganizationUser,
+            OrganizationUserBuilder,
             organization_user_gateway::{
                 InMemoryOrganizationUserGateway, OrganizationUserGatewayError,
             },
@@ -34,13 +34,13 @@ async fn lists_only_the_users_organizations_regardless_of_permissions() -> Resul
         .with_name("Other Team".to_owned())
         .build();
 
-    let mut admin_membership = OrganizationUser::new(&admin_organization, &user);
+    let mut admin_membership = OrganizationUserBuilder::between(&admin_organization, &user).build();
     admin_membership.make_admin();
     for membership in [
-        OrganizationUser::new(&member_organization, &user),
+        OrganizationUserBuilder::between(&member_organization, &user).build(),
         admin_membership,
-        OrganizationUser::new(&member_organization, &other_user),
-        OrganizationUser::new(&other_organization, &other_user),
+        OrganizationUserBuilder::between(&member_organization, &other_user).build(),
+        OrganizationUserBuilder::between(&other_organization, &other_user).build(),
     ] {
         use_case.organization_user_gateway.save(&membership).await?;
     }
@@ -91,7 +91,7 @@ async fn retrieves_organizations_in_case_insensitive_alphabetical_order()
             .build();
         use_case
             .organization_user_gateway
-            .save(&OrganizationUser::new(&organization, &user))
+            .save(&OrganizationUserBuilder::between(&organization, &user).build())
             .await?;
     }
 
@@ -124,7 +124,7 @@ async fn returns_an_empty_list_when_the_user_has_no_memberships() -> Result<(), 
     let organization = OrganizationBuilder::init().build();
     use_case
         .organization_user_gateway
-        .save(&OrganizationUser::new(&organization, &other_user))
+        .save(&OrganizationUserBuilder::between(&organization, &other_user).build())
         .await?;
 
     let organizations = use_case.retrieve_organizations(&user).await?;

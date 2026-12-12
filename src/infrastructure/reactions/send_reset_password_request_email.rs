@@ -2,11 +2,17 @@ mod default_send_reset_password_request_email;
 
 use crate::{
     business::{
-        entities::user::user_gateway::UserGateway,
-        error::{GatewayError, UserNotFoundError},
-        usecases::request_password_reset::RequestPasswordResetInput,
+        entities::user::user_gateway::{UserGateway, UserGatewayError},
+        error::{GatewayError, UnexpectedError, UserNotFoundError},
+        usecases::{
+            outputs::user::ResetPasswordRequestRecipient,
+            request_password_reset::RequestPasswordResetInput,
+        },
     },
-    infrastructure::communication::email::{ResetPasswordRequestMail, Sender, SenderError},
+    infrastructure::{
+        communication::email::{ResetPasswordRequestMail, Sender, SenderError},
+        transaction::run_in_transaction,
+    },
 };
 use jsonrpc_usecase::{UseCaseEvent, UseCaseEventConsumer};
 use std::sync::Arc;
@@ -35,22 +41,34 @@ impl SendResetPasswordRequestEmail {
         &self,
         subject: &str,
     ) -> Result<(), SendResetPasswordRequestEmailError> {
-        let user = self
-            .user_gateway
-            .find_one_by_email_or_username(subject, subject)
-            .await?
-            .ok_or(UserNotFoundError)?;
-        let reset_password_code = user
-            .reset_password_code()
+        let recipient = self.retrieve_recipient(subject).await?;
+        let reset_password_code = recipient
+            .reset_password_code
             .ok_or(SendResetPasswordRequestEmailError::MissingResetPasswordCode)?;
         let mail = ResetPasswordRequestMail::new(reset_password_link(
             &self.allowed_origin,
-            reset_password_code,
+            &reset_password_code,
         ));
 
-        self.sender.send(&mail, user.email().to_owned()).await?;
+        self.sender.send(&mail, recipient.email).await?;
 
         Ok(())
+    }
+
+    async fn retrieve_recipient(
+        &self,
+        subject: &str,
+    ) -> Result<ResetPasswordRequestRecipient, SendResetPasswordRequestEmailError> {
+        run_in_transaction(async {
+            let user = self
+                .user_gateway
+                .find_one_by_email_or_username(subject, subject)
+                .await?
+                .ok_or(UserNotFoundError)?;
+
+            Ok(ResetPasswordRequestRecipient::from(&user))
+        })
+        .await
     }
 }
 
@@ -63,7 +81,18 @@ enum SendResetPasswordRequestEmailError {
     #[error(transparent)]
     Gateway(#[from] GatewayError),
     #[error(transparent)]
+    Unexpected(#[from] UnexpectedError),
+    #[error(transparent)]
     Sender(#[from] SenderError),
+}
+
+impl From<UserGatewayError> for SendResetPasswordRequestEmailError {
+    fn from(error: UserGatewayError) -> Self {
+        match error {
+            UserGatewayError::Gateway(error) => error.into(),
+            UserGatewayError::Unexpected(error) => error.into(),
+        }
+    }
 }
 
 #[UseCaseEventConsumer(event = "DidRequestPasswordReset")]

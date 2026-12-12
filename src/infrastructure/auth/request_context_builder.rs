@@ -1,7 +1,16 @@
 use super::jwt_token_decoder::JwtTokenDecoder;
 use crate::{
-    business::{RequestContext, entities::user::user_gateway::UserGateway},
-    infrastructure::config::jwt_secrets,
+    business::{
+        RequestContext,
+        entities::user::{
+            User,
+            user_gateway::{UserGateway, UserGatewayError},
+        },
+    },
+    infrastructure::{
+        config::jwt_secrets,
+        transaction::{TransactionError, run_in_transaction},
+    },
 };
 use jsonrpc_usecase::{ContextBuilderRequest, RequestHeaders};
 use std::sync::Arc;
@@ -37,14 +46,26 @@ impl RequestContextBuilder {
         RequestContext { user }
     }
 
-    async fn user_from_token(&self, token: &str) -> Option<crate::business::entities::user::User> {
+    async fn user_from_token(&self, token: &str) -> Option<User> {
         let username = self.token_decoder.decode_username(token).ok()?;
 
-        self.user_gateway
-            .find_one_by_username(&username)
-            .await
-            .ok()
-            .flatten()
+        self.find_user_by_username(&username).await.ok().flatten()
+    }
+
+    async fn find_user_by_username(
+        &self,
+        username: &str,
+    ) -> Result<Option<User>, TransactionError> {
+        run_in_transaction(async {
+            self.user_gateway
+                .find_one_by_username(username)
+                .await
+                .map_err(|error| match error {
+                    UserGatewayError::Gateway(error) => error.into(),
+                    UserGatewayError::Unexpected(error) => error.into(),
+                })
+        })
+        .await
     }
 }
 

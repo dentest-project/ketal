@@ -6,14 +6,14 @@ mod create_organization_test;
 
 use crate::{
     business::{
-        EntityBuilder, RequestContext,
+        EntityBuilder, RelationshipBuilder, RequestContext,
         entities::{
             organization::{
                 Organization, OrganizationBuilder,
                 organization_gateway::{OrganizationGateway, OrganizationGatewayError},
             },
             organization_user::{
-                OrganizationUser,
+                OrganizationUserBuilder,
                 organization_user_gateway::{
                     OrganizationUserGateway, OrganizationUserGatewayError,
                 },
@@ -115,7 +115,7 @@ impl CreateOrganization {
         organization: &Organization,
         user: &User,
     ) -> Result<(), CreateOrganizationError> {
-        let mut organization_user = OrganizationUser::new(organization, user);
+        let mut organization_user = OrganizationUserBuilder::between(organization, user).build();
         organization_user.make_admin();
 
         self.organization_user_gateway
