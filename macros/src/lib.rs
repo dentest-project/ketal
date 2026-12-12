@@ -2,11 +2,6 @@ use proc_macro::TokenStream;
 use quote::quote;
 use syn::{ImplItem, ItemImpl, parse_macro_input};
 
-/// Runs the use case's `execute` method in a transaction.
-///
-/// Place this attribute before `#[UseCase]`. SQLx gateways use the active transaction
-/// connection; the use case only needs conversions from `GatewayError`
-/// and `UnexpectedError` into its error type.
 #[allow(non_snake_case)]
 #[proc_macro_attribute]
 pub fn Transactional(args: TokenStream, input: TokenStream) -> TokenStream {

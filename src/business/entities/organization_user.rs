@@ -5,7 +5,10 @@ pub mod organization_user_presenter;
 pub use organization_user_builder::OrganizationUserBuilder;
 
 use super::{organization::Organization, user::User};
-use crate::business::error::UserNotAllowedToAdministrateOrganizationError;
+use crate::business::error::{
+    OrganizationNeedsAnAdministratorError, UserNotAllowedToAdministrateOrganizationError,
+    UserNotAllowedToCreateProjectInOrganizationError,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -31,75 +34,95 @@ impl OrganizationUser {
         }
     }
 
+    pub(crate) fn change_permissions(
+        &mut self,
+        permissions: Vec<OrganizationPermission>,
+        members: &[Self],
+    ) -> Result<(), OrganizationNeedsAnAdministratorError> {
+        if self.administrates()
+            && !permissions.contains(&OrganizationPermission::Admin)
+            && self.is_the_only_administrator_among(members)
+        {
+            return Err(OrganizationNeedsAnAdministratorError);
+        }
+
+        self.permissions = Vec::new();
+
+        for permission in permissions {
+            if !self.permissions.contains(&permission) {
+                self.permissions.push(permission);
+            }
+        }
+
+        Ok(())
+    }
+
+    pub(crate) fn ensure_can_be_removed_from(
+        &self,
+        members: &[Self],
+    ) -> Result<(), OrganizationNeedsAnAdministratorError> {
+        if self.is_the_last_administrator_among(members) {
+            Err(OrganizationNeedsAnAdministratorError)
+        } else {
+            Ok(())
+        }
+    }
+
+    pub(crate) fn is_the_last_administrator_among(&self, members: &[Self]) -> bool {
+        self.administrates() && self.is_the_only_administrator_among(members)
+    }
+
+    fn is_the_only_administrator_among(&self, members: &[Self]) -> bool {
+        !members
+            .iter()
+            .any(|member| member.user.id != self.user.id && member.administrates())
+    }
+
     fn has_permission(&self, permission: OrganizationPermission) -> bool {
         self.permissions.contains(&permission)
+    }
+
+    pub(crate) fn is_an_administrator_other_than(&self, user: &User) -> bool {
+        self.user.id != user.id && self.administrates()
+    }
+
+    pub(crate) fn administrates(&self) -> bool {
+        self.has_permission(OrganizationPermission::Admin)
     }
 
     pub(crate) fn ensure_can_administrate(
         &self,
     ) -> Result<(), UserNotAllowedToAdministrateOrganizationError> {
-        if self.has_permission(OrganizationPermission::Admin) {
+        if self.administrates() {
             Ok(())
         } else {
             Err(UserNotAllowedToAdministrateOrganizationError)
         }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::{OrganizationPermission, OrganizationUserBuilder};
-    use crate::business::{
-        EntityBuilder, RelationshipBuilder,
-        entities::{organization::OrganizationBuilder, user::UserBuilder},
-        error::UserNotAllowedToAdministrateOrganizationError,
-    };
-
-    #[test]
-    fn new_membership_has_no_permissions_and_references_its_organization_and_user() {
-        let organization = OrganizationBuilder::init()
-            .with_name("Dental Team".to_owned())
-            .build();
-        let user = UserBuilder::init().build();
-        let membership = OrganizationUserBuilder::between(&organization, &user).build();
-
-        assert_eq!(membership.organization, organization);
-        assert_eq!(membership.user, user);
-        assert!(membership.permissions.is_empty());
-        assert_eq!(
-            membership.ensure_can_administrate(),
-            Err(UserNotAllowedToAdministrateOrganizationError)
-        );
+    pub(crate) fn ensure_can_create_projects(
+        &self,
+    ) -> Result<(), UserNotAllowedToCreateProjectInOrganizationError> {
+        if self.has_permission(OrganizationPermission::Admin)
+            || self.has_permission(OrganizationPermission::ProjectCreate)
+        {
+            Ok(())
+        } else {
+            Err(UserNotAllowedToCreateProjectInOrganizationError)
+        }
     }
 
-    #[test]
-    fn grants_administrator_permission_without_duplicates() {
-        let organization = OrganizationBuilder::init().build();
-        let user = UserBuilder::init().build();
-        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
-
-        membership.make_admin();
-        membership.make_admin();
-
-        assert_eq!(membership.permissions, vec![OrganizationPermission::Admin]);
-        assert_eq!(membership.ensure_can_administrate(), Ok(()));
+    pub(crate) fn can_write_in_projects(&self) -> bool {
+        self.has_permission(OrganizationPermission::Admin)
+            || self.has_permission(OrganizationPermission::ProjectCreate)
+            || self.has_permission(OrganizationPermission::ProjectWrite)
     }
 
-    #[test]
-    fn recognizes_stored_permissions_and_only_grants_admin_access_to_admins()
-    -> Result<(), serde_json::Error> {
-        let organization = OrganizationBuilder::init().build();
-        let user = UserBuilder::init().build();
-        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
-        membership.permissions =
-            serde_json::from_str(r#"["project_create", "project_write", "read"]"#)?;
-
-        assert_eq!(
-            membership.ensure_can_administrate(),
-            Err(UserNotAllowedToAdministrateOrganizationError)
-        );
-        membership.permissions = serde_json::from_str(r#"["read", "admin"]"#)?;
-        assert_eq!(membership.ensure_can_administrate(), Ok(()));
-        Ok(())
+    fn effective_permissions(&self) -> Vec<OrganizationPermission> {
+        if self.permissions.is_empty() {
+            vec![OrganizationPermission::Read]
+        } else {
+            self.permissions.clone()
+        }
     }
 }

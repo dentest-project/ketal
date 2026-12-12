@@ -1,10 +1,10 @@
 #[cfg(test)]
-pub mod password_decoder_double;
+pub mod fake_password_decoder;
 
 use crate::business::error::PasswordDecoderError;
 
 #[cfg(test)]
-pub(crate) use password_decoder_double::PasswordDecoderDouble;
+pub(crate) use fake_password_decoder::FakePasswordDecoder;
 
 pub type PasswordDecoderResult<T> = Result<T, PasswordDecoderError>;
 

@@ -1,15 +1,11 @@
 use super::RequestPasswordReset;
-use crate::{
-    business::entities::user::user_gateway::SqlxUserGateway,
-    infrastructure::services::reset_password_code_generator::UuidResetPasswordCodeGenerator,
-};
-use std::sync::Arc;
+use crate::wiring;
 
 impl Default for RequestPasswordReset {
     fn default() -> Self {
         Self {
-            user_gateway: Arc::new(SqlxUserGateway::new()),
-            reset_password_code_generator: Arc::new(UuidResetPasswordCodeGenerator::new()),
+            user_gateway: wiring::user_gateway(),
+            reset_password_code_generator: wiring::reset_password_code_generator(),
         }
     }
 }

@@ -1,15 +1,11 @@
 use super::CreateOrganization;
-use crate::business::entities::{
-    organization::organization_gateway::SqlxOrganizationGateway,
-    organization_user::organization_user_gateway::SqlxOrganizationUserGateway,
-};
-use std::sync::Arc;
+use crate::wiring;
 
 impl Default for CreateOrganization {
     fn default() -> Self {
         Self {
-            organization_gateway: Arc::new(SqlxOrganizationGateway::new()),
-            organization_user_gateway: Arc::new(SqlxOrganizationUserGateway::new()),
+            organization_gateway: wiring::organization_gateway(),
+            organization_user_gateway: wiring::organization_user_gateway(),
         }
     }
 }

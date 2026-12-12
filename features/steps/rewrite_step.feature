@@ -1,0 +1,81 @@
+Feature: Rewrite a step
+  People allowed to write in a project rewrite its steps: their words, parameters, tags and
+  table template. A parameter that a scenario uses cannot be removed.
+
+  Background:
+    Given these people are registered:
+      | username |
+      | Alice    |
+      | Bob      |
+    And Alice created the private project "Rocket"
+    And Alice created the private project "Shuttle"
+    And Bob is a member of the project "Rocket" with the permission read
+    And the project "Rocket" has the tag "smoke" coloured "#00ff00"
+    And the project "Shuttle" has the tag "slow" coloured "#ff0000"
+    And the project "Rocket" has the given step "I am signed in as {username}"
+
+  Scenario: Rewriting a step
+    Given I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username}              |
+      | sentence | I am logged in as {username} on {device} |
+      | tags     | smoke                                     |
+    Then the answer contains:
+      | type  | given                                      |
+      | parts | I am logged in as, username, on, device   |
+      | tags  | smoke                                      |
+
+  Scenario: A parameter used in a scenario keeps its place
+    Given the step "I am signed in as {username}" is used in a scenario
+    And I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username}  |
+      | sentence | I am logged in as {username} |
+      | tags     | nothing                       |
+    Then the answer contains:
+      | parts | I am logged in as, username |
+
+  Scenario: A parameter used in a scenario cannot be removed
+    Given the step "I am signed in as {username}" is used in a scenario
+    And I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username} |
+      | sentence | I am signed in               |
+      | tags     | nothing                      |
+    Then it fails because the step part is used in scenarios
+
+  Scenario: The tags must belong to the project
+    Given I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username} |
+      | sentence | I am signed in as {username} |
+      | tags     | slow                         |
+    Then it fails because the tag does not exist
+
+  Scenario: Someone rewriting a step that does not exist
+    Given the project "Shuttle" has the given step "an account exists"
+    And I am signed in as Alice
+    When I want to delete a step with:
+      | step | an account exists |
+    And I want to rewrite a step with:
+      | step     | an account exists |
+      | sentence | an account exists |
+      | tags     | nothing           |
+    Then it fails because the step does not exist
+
+  Scenario: Members who may only read cannot rewrite steps
+    Given I am signed in as Bob
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username} |
+      | sentence | I am signed in               |
+      | tags     | nothing                      |
+    Then it fails because I am not allowed to write in the project
+
+  Scenario: Archived projects cannot be changed
+    Given the project "Rocket" is archived
+    And I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username} |
+      | sentence | I am signed in               |
+      | tags     | nothing                      |
+    Then it fails because the project is archived

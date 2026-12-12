@@ -9,10 +9,12 @@ aws-config = "1"
 aws-sdk-sesv2 = "1"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 bcrypt = "0.19.3"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 dotenvy = "0.15"
 jsonrpc-usecase = { git = "https://github.com/pierrerolland/jsonrpc-usecase", features = ["axum"], version = "0.6.0" }
 jsonwebtoken = { version = "10.4", features = ["rust_crypto"] }
 macros = { path = "macros" }
+regex = "1"
 rand_core = { version = "0.6", features = ["getrandom"] }
 rsa = { version = "0.9", features = ["pkcs5"] }
 serde = { version = "1", features = ["derive"] }
@@ -22,4 +24,11 @@ sqlx = { version = "0.8", default-features = false, features = ["postgres", "run
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }
 tower-http = { version = "0.6", features = ["cors"] }
+url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[features]
+sqlx-acceptance = []
+
+[dev-dependencies]
+cucumber = "0.23"

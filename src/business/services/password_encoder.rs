@@ -1,10 +1,10 @@
 #[cfg(test)]
-pub mod password_encoder_double;
+pub mod fake_password_encoder;
 
 use crate::business::error::PasswordEncoderError;
 
 #[cfg(test)]
-pub(crate) use password_encoder_double::PasswordEncoderDouble;
+pub(crate) use fake_password_encoder::FakePasswordEncoder;
 
 pub type PasswordEncoderResult<T> = Result<T, PasswordEncoderError>;
 

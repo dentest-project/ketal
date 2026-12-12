@@ -1,0 +1,11 @@
+use jsonrpc_usecase::UseCaseInput;
+use serde::Deserialize;
+use uuid::Uuid;
+
+#[derive(Debug, Deserialize, UseCaseInput, PartialEq, Eq)]
+pub struct CreateFolderInput {
+    pub parent_folder_id: Uuid,
+    #[transform(trim)]
+    #[validate(length(min = 1, max = 255))]
+    pub name: String,
+}

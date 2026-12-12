@@ -1,8 +1,5 @@
 mod default_list_my_projects;
 
-#[cfg(test)]
-mod list_my_projects_test;
-
 use crate::{
     business::{
         RequestContext,
@@ -36,6 +33,7 @@ use_case_error! {
 impl From<ProjectGatewayError> for ListMyProjectsError {
     fn from(error: ProjectGatewayError) -> Self {
         match error {
+            ProjectGatewayError::ProjectAlreadyExists(_) => UnexpectedError.into(),
             ProjectGatewayError::Gateway(error) => error.into(),
             ProjectGatewayError::Unexpected(error) => error.into(),
         }

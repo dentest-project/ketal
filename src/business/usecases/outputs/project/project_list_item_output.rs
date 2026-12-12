@@ -1,5 +1,6 @@
 use crate::business::{
-    entities::project::ProjectVisibility, usecases::outputs::path::PathListItemOutput,
+    entities::project::ProjectVisibility,
+    usecases::outputs::{organization::OrganizationListItemOutput, path::PathListItemOutput},
 };
 use serde::Serialize;
 
@@ -9,5 +10,7 @@ pub struct ProjectListItemOutput {
     pub title: String,
     pub slug: String,
     pub visibility: ProjectVisibility,
-    pub root_path: Option<PathListItemOutput>,
+    pub root_folder: Option<PathListItemOutput>,
+    pub organization: Option<OrganizationListItemOutput>,
+    pub archived: bool,
 }

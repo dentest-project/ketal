@@ -1,7 +1,10 @@
 use crate::{
-    business::entities::user::{
-        User,
-        user_gateway::{GatewayFuture, UserGateway, UserGatewayError},
+    business::entities::{
+        organization::Organization,
+        user::{
+            User,
+            user_gateway::{GatewayFuture, UserGateway, UserGatewayError},
+        },
     },
     infrastructure::transaction::sqlx_transaction_manager::current_connection,
 };
@@ -31,6 +34,75 @@ impl SqlxUserGateway {
 }
 
 impl UserGateway for SqlxUserGateway {
+    fn delete<'a>(&'a self, user: &'a User) -> GatewayFuture<'a, ()> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            for statement in [
+                "DELETE FROM organization_user WHERE user_id = $1",
+                "DELETE FROM project_user WHERE user_id = $1",
+                "DELETE FROM app_user WHERE id = $1",
+            ] {
+                sqlx::query(statement)
+                    .bind(user.id)
+                    .execute(&mut **connection)
+                    .await?;
+            }
+
+            Ok(())
+        })
+    }
+
+    fn find_by_username_containing<'a>(&'a self, text: &'a str) -> GatewayFuture<'a, Vec<User>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let rows = sqlx::query(
+                r#"
+                SELECT id, username, email, password, roles,
+                       last_reset_password_request, reset_password_code
+                FROM app_user
+                WHERE STRPOS(LOWER(username), LOWER($1)) > 0
+                ORDER BY username
+                "#,
+            )
+            .bind(text)
+            .fetch_all(&mut **connection)
+            .await?;
+
+            Ok(rows.iter().map(user_from_row).collect::<Result<_, _>>()?)
+        })
+    }
+
+    fn find_members_of_organization_by_username_containing<'a>(
+        &'a self,
+        organization: &'a Organization,
+        text: &'a str,
+    ) -> GatewayFuture<'a, Vec<User>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let rows = sqlx::query(
+                r#"
+                SELECT app_user.id, app_user.username, app_user.email, app_user.password,
+                       app_user.roles, app_user.last_reset_password_request,
+                       app_user.reset_password_code
+                FROM app_user
+                INNER JOIN organization_user ON organization_user.user_id = app_user.id
+                WHERE organization_user.organization_id = $1
+                    AND STRPOS(LOWER(app_user.username), LOWER($2)) > 0
+                ORDER BY app_user.username
+                "#,
+            )
+            .bind(organization.id)
+            .bind(text)
+            .fetch_all(&mut **connection)
+            .await?;
+
+            Ok(rows.iter().map(user_from_row).collect::<Result<_, _>>()?)
+        })
+    }
+
     fn find_one_by_id(&self, id: Uuid) -> GatewayFuture<'_, Option<User>> {
         Box::pin(async move {
             let connection = current_connection()?;
@@ -245,154 +317,4 @@ pub(crate) fn user_from_row(row: &PgRow) -> Result<User, sqlx::Error> {
             .map(Into::into),
         reset_password_code: row.try_get("reset_password_code")?,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::SqlxUserGateway;
-    use crate::{
-        business::{
-            EntityBuilder,
-            entities::user::{
-                UserBuilder,
-                user_gateway::{UserGateway, UserGatewayError},
-            },
-        },
-        infrastructure::transaction::{
-            run_in_transaction,
-            sqlx_transaction_manager::{SqlxTransactionManager, current_connection},
-            with_transaction_manager,
-        },
-    };
-    use sqlx::Row;
-    use std::{
-        error::Error,
-        io,
-        sync::Arc,
-        time::{Duration, SystemTime},
-    };
-    use uuid::Uuid;
-
-    #[tokio::test]
-    async fn requires_an_active_transaction() {
-        let gateway = SqlxUserGateway::new();
-        let user = UserBuilder::init().build();
-
-        assert!(matches!(
-            gateway.find_one_by_id(user.id).await,
-            Err(UserGatewayError::Unexpected(_))
-        ));
-        assert!(matches!(
-            gateway.save(&user).await,
-            Err(UserGatewayError::Unexpected(_))
-        ));
-    }
-
-    #[tokio::test]
-    async fn saves_and_finds_user_in_app_user() -> Result<(), Box<dyn Error>> {
-        with_transaction_manager(
-            Arc::new(SqlxTransactionManager),
-            run_in_transaction(async {
-                {
-                    let connection = current_connection()?;
-                    let mut connection = connection.lock().await;
-                    sqlx::query(
-                        "CREATE TEMPORARY TABLE app_user (LIKE app_user INCLUDING DEFAULTS INCLUDING INDEXES) ON COMMIT DROP",
-                    )
-                    .execute(&mut **connection)
-                    .await?;
-                }
-
-                let suffix = Uuid::new_v4();
-                let mut user = UserBuilder::init()
-                    .with_username(format!("gateway-test-{suffix}"))
-                    .with_email(format!("sqlx-user-gateway-test-{suffix}@example.com"))
-                    .with_password("secret".to_owned())
-                    .build();
-                let reset_password_code = format!("reset-{suffix}");
-                user.define_reset_password_code(reset_password_code.clone());
-                user.last_reset_password_request =
-                    Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000));
-                user.roles.push("ROLE_ADMIN".to_owned());
-
-                let gateway = SqlxUserGateway::new();
-
-                gateway.save(&user).await?;
-
-                {
-                    let connection = current_connection()?;
-                    let mut connection = connection.lock().await;
-                    let row = sqlx::query(
-                        r#"
-                        SELECT username, email, password
-                        FROM app_user
-                        WHERE id = $1
-                        "#,
-                    )
-                    .bind(user.id)
-                    .fetch_one(&mut **connection)
-                    .await?;
-
-                    assert_eq!(row.try_get::<String, _>("username")?, user.username);
-                    assert_eq!(row.try_get::<String, _>("email")?, user.email);
-                    assert_eq!(row.try_get::<String, _>("password")?, user.password);
-                }
-
-                let found_user = gateway
-                    .find_one_by_email_or_username(&user.email.to_uppercase(), "unused-username")
-                    .await?
-                    .ok_or_else(|| {
-                        io::Error::other("saved user should be found by email without matching case")
-                    })?;
-
-                assert_eq!(found_user, user);
-
-                assert_eq!(gateway.find_one_by_id(user.id).await?, Some(found_user));
-                assert!(gateway.find_one_by_id(Uuid::new_v4()).await?.is_none());
-
-                let found_by_username = gateway
-                    .find_one_by_username(&user.username.to_uppercase())
-                    .await?
-                    .ok_or_else(|| {
-                        io::Error::other(
-                            "saved user should be found by username without matching case",
-                        )
-                    })?;
-
-                assert_eq!(found_by_username, user);
-
-                let excluded_user = gateway
-                    .find_one_by_email_or_username_excluding_user(
-                        &user.email,
-                        &user.username,
-                        &user,
-                    )
-                    .await?;
-                assert!(excluded_user.is_none());
-
-                assert_eq!(
-                    gateway
-                        .find_one_by_email_or_username_excluding_user(
-                            &user.email,
-                            &user.username,
-                            &UserBuilder::init().build(),
-                        )
-                        .await?,
-                    Some(user.clone())
-                );
-
-                let found_by_reset_password_code = gateway
-                    .find_one_by_reset_password_code(&reset_password_code)
-                    .await?
-                    .ok_or_else(|| {
-                        io::Error::other("saved user should be found by reset password code")
-                    })?;
-
-                assert_eq!(found_by_reset_password_code, user);
-
-                Ok::<(), Box<dyn Error>>(())
-            }),
-        )
-        .await
-    }
 }

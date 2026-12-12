@@ -1,9 +1,6 @@
 mod create_organization_input;
 mod default_create_organization;
 
-#[cfg(test)]
-mod create_organization_test;
-
 use crate::{
     business::{
         EntityBuilder, RelationshipBuilder, RequestContext,

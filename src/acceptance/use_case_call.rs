@@ -1,0 +1,202 @@
+use jsonrpc_usecase::{__private::UseCaseRegistration, JsonRpcService, RequestHeaders};
+use serde_json::{Map, Value, json};
+
+pub(crate) const ACTOR_HEADER: &str = "x-acting-user";
+
+const ACCESS_DENIED: i64 = -32001;
+
+#[derive(Debug)]
+pub(crate) struct UseCaseCall {
+    use_case: String,
+    arguments: Option<Value>,
+    actor: Option<String>,
+    outcome: Option<Outcome>,
+}
+
+#[derive(Debug)]
+enum Outcome {
+    Answer(Value),
+    Failure {
+        code: i64,
+        message: String,
+        data: Value,
+    },
+}
+
+impl UseCaseCall {
+    pub(crate) fn of(action: &str) -> Result<Self, String> {
+        let use_case = use_case_named(action);
+        let exists = jsonrpc_usecase::__private::inventory::iter::<UseCaseRegistration>()
+            .any(|registration| registration.method == use_case);
+
+        if !exists {
+            return Err(format!(
+                "No use case matches \"{action}\" (looked for {use_case})"
+            ));
+        }
+
+        Ok(Self {
+            use_case,
+            arguments: None,
+            actor: None,
+            outcome: None,
+        })
+    }
+
+    pub(crate) fn use_case(&self) -> &str {
+        &self.use_case
+    }
+
+    pub(crate) fn with_arguments(mut self, arguments: Map<String, Value>) -> Self {
+        self.arguments = Some(Value::Object(arguments));
+        self
+    }
+
+    pub(crate) fn by(mut self, actor: Option<String>) -> Self {
+        self.actor = actor;
+        self
+    }
+
+    pub(crate) async fn call(mut self, service: &JsonRpcService) -> Result<Self, String> {
+        let mut request = json!({ "jsonrpc": "2.0", "id": 1, "method": self.use_case });
+        if let (Some(arguments), Some(request)) = (&self.arguments, request.as_object_mut()) {
+            request.insert("params".to_owned(), arguments.clone());
+        }
+        let headers = RequestHeaders::new(
+            self.actor
+                .iter()
+                .map(|actor| (ACTOR_HEADER.to_owned(), actor.clone())),
+        );
+        let response = service
+            .handle_value_with_headers(request, headers)
+            .await
+            .ok_or("The use case did not answer")?;
+
+        self.outcome = Some(match (response.get("result"), response.get("error")) {
+            (Some(answer), None) => Outcome::Answer(answer.clone()),
+            (None, Some(error)) => Outcome::Failure {
+                code: error
+                    .get("code")
+                    .and_then(Value::as_i64)
+                    .unwrap_or_default(),
+                message: error
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+                data: error.get("data").cloned().unwrap_or(Value::Null),
+            },
+            _ => return Err(format!("Unexpected response: {response}")),
+        });
+
+        Ok(self)
+    }
+
+    pub(crate) fn answer(&self) -> Result<&Value, String> {
+        match &self.outcome {
+            Some(Outcome::Answer(answer)) => Ok(answer),
+            Some(Outcome::Failure { message, .. }) => {
+                Err(format!("{} failed: {message}", self.use_case))
+            }
+            None => Err(format!("{} was not called", self.use_case)),
+        }
+    }
+
+    pub(crate) fn failure_details(&self) -> Result<&Value, String> {
+        match &self.outcome {
+            Some(Outcome::Failure { data, .. }) => Ok(data),
+            Some(Outcome::Answer(answer)) => {
+                Err(format!("{} succeeded with {answer}", self.use_case))
+            }
+            None => Err(format!("{} was not called", self.use_case)),
+        }
+    }
+
+    pub(crate) fn ensure_failed_because(&self, reason: &str) -> Result<(), String> {
+        match &self.outcome {
+            Some(Outcome::Failure { message, .. }) => {
+                if meaning_of(&words_of(message)) == meaning_of(reason) {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "{} failed because {}",
+                        self.use_case,
+                        words_of(message)
+                    ))
+                }
+            }
+            Some(Outcome::Answer(answer)) => {
+                Err(format!("{} succeeded with {answer}", self.use_case))
+            }
+            None => Err(format!("{} was not called", self.use_case)),
+        }
+    }
+
+    pub(crate) fn was_denied_access(&self) -> bool {
+        matches!(&self.outcome, Some(Outcome::Failure { code, .. }) if *code == ACCESS_DENIED)
+    }
+}
+
+fn use_case_named(action: &str) -> String {
+    action
+        .split_whitespace()
+        .filter(|word| !matches!(word.to_lowercase().as_str(), "a" | "an" | "the"))
+        .map(capitalized)
+        .collect()
+}
+
+fn capitalized(word: &str) -> String {
+    let mut characters = word.chars();
+
+    characters
+        .next()
+        .map(|first| first.to_uppercase().chain(characters).collect())
+        .unwrap_or_default()
+}
+
+fn words_of(message: &str) -> String {
+    let mut words = String::new();
+    for character in message.chars() {
+        if character.is_uppercase() && !words.is_empty() {
+            words.push(' ');
+        }
+        words.extend(character.to_lowercase());
+    }
+
+    words
+}
+
+fn meaning_of(reason: &str) -> Vec<String> {
+    let reason = format!(" {} ", reason.to_lowercase())
+        .replace(" does not exist ", " not found ")
+        .replace(" do not exist ", " not found ")
+        .replace(" cannot ", " can not ");
+    let mut words: Vec<String> = reason
+        .split_whitespace()
+        .filter(|word| {
+            !matches!(
+                *word,
+                "a" | "an"
+                    | "the"
+                    | "i"
+                    | "am"
+                    | "is"
+                    | "are"
+                    | "to"
+                    | "of"
+                    | "my"
+                    | "this"
+                    | "that"
+                    | "be"
+                    | "user"
+            )
+        })
+        .map(|word| match word.strip_suffix('s') {
+            Some(singular) if !singular.ends_with('s') => singular.to_owned(),
+            _ => word.to_owned(),
+        })
+        .collect();
+    words.sort();
+
+    words
+}

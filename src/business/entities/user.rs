@@ -3,7 +3,7 @@ pub mod user_gateway;
 pub mod user_presenter;
 
 #[cfg(test)]
-mod user_test;
+mod user_test_stub;
 
 pub use user_builder::UserBuilder;
 

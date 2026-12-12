@@ -1,0 +1,85 @@
+Feature: Create a step
+  People allowed to write in a project create the steps used to write its scenarios.
+  A step is a sentence made of words and parameters, and it can be tagged.
+
+  Background:
+    Given these people are registered:
+      | username |
+      | Alice    |
+      | Bob      |
+    And Alice created the private project "Rocket"
+    And Alice created the private project "Shuttle"
+    And Bob is a member of the project "Rocket" with the permission read
+    And the project "Rocket" has the tag "smoke" coloured "#00ff00"
+    And the project "Shuttle" has the tag "slow" coloured "#ff0000"
+
+  Scenario: Creating a step with parameters
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                                                    |
+      | type             | given                                                     |
+      | extra param type | none                                                      |
+      | sentence         | I am signed in as {username} with {status: active \| idle} |
+      | tags             | smoke                                                     |
+    Then the answer contains:
+      | type              | given                                      |
+      | parts             | I am signed in as, username, with, status |
+      | parts' type       | sentence, param, sentence, param           |
+      | parts' strategy   | nothing, free, nothing, choices            |
+      | parts' priority   | 0, 1, 2, 3                                 |
+      | tags              | smoke                                      |
+
+  Scenario: The new step is listed with the steps of the project
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                                  |
+      | type             | when                                    |
+      | extra param type | table                                   |
+      | sentence         | I fill the form with {name ~ full name} |
+      | tags             | nothing                                 |
+    And I want to list the project steps with:
+      | project | Rocket |
+    Then the answer lists:
+      | type | extra param type | parts                    | parts' fake data type |
+      | when | table            | I fill the form with, name | nothing, full name    |
+
+  Scenario: The tags must belong to the project
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket          |
+      | type             | given           |
+      | extra param type | none            |
+      | sentence         | an account exists |
+      | tags             | slow            |
+    Then it fails because the tag does not exist
+
+  Scenario: The parts cannot be blank
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket |
+      | type             | given  |
+      | extra param type | none   |
+      | sentence         | {   }  |
+      | tags             | nothing |
+    Then it fails because the params are invalid
+
+  Scenario: Members who may only read cannot create steps
+    Given I am signed in as Bob
+    When I want to create a step with:
+      | project          | Rocket            |
+      | type             | given             |
+      | extra param type | none              |
+      | sentence         | an account exists |
+      | tags             | nothing           |
+    Then it fails because I am not allowed to write in the project
+
+  Scenario: Archived projects cannot be changed
+    Given the project "Rocket" is archived
+    And I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket            |
+      | type             | given             |
+      | extra param type | none              |
+      | sentence         | an account exists |
+      | tags             | nothing           |
+    Then it fails because the project is archived

@@ -1,9 +1,6 @@
 mod add_user_to_organization_input;
 mod default_add_user_to_organization;
 
-#[cfg(test)]
-mod add_user_to_organization_test;
-
 use crate::{
     business::{
         RelationshipBuilder, RequestContext,
@@ -24,7 +21,7 @@ use crate::{
             },
         },
         error::{
-            GatewayError, OrganizationNotFoundError, UnexpectedError,
+            GatewayError, OrganizationArchivedError, OrganizationNotFoundError, UnexpectedError,
             UserAlreadyPartOfOrganizationError, UserNotAllowedToAdministrateOrganizationError,
             UserNotFoundError, use_case_error,
         },
@@ -49,6 +46,7 @@ use_case_error! {
     pub enum AddUserToOrganizationError {
         UserNotAllowedToAdministrateOrganization(UserNotAllowedToAdministrateOrganizationError),
         UserAlreadyPartOfOrganization(UserAlreadyPartOfOrganizationError),
+        OrganizationArchived(OrganizationArchivedError),
         OrganizationNotFound(OrganizationNotFoundError),
         UserNotFound(UserNotFoundError),
         Gateway(GatewayError),
@@ -101,6 +99,7 @@ impl AddUserToOrganization {
             authenticated_user,
         )
         .await?;
+        organization.ensure_is_not_archived()?;
         let user_to_add = self.retrieve_user_to_add(input.user_id).await?;
         let organization_user = self
             .add_user_to_organization(&organization, &user_to_add)

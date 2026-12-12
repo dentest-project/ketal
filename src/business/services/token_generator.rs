@@ -1,14 +1,13 @@
 #[cfg(test)]
-pub mod token_generator_double;
+pub mod fake_token_generator;
 
 use crate::business::{entities::user::User, error::TokenGeneratorError};
 
 #[cfg(test)]
-pub(crate) use token_generator_double::TokenGeneratorDouble;
+pub(crate) use fake_token_generator::FakeTokenGenerator;
 
 pub type TokenGeneratorResult<T> = Result<T, TokenGeneratorError>;
 
-/// What a token identifies, as presented by the user's presenter.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TokenSubject {
     pub username: String,

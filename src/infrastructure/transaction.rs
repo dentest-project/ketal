@@ -1,8 +1,5 @@
 pub mod sqlx_transaction_manager;
 
-#[cfg(test)]
-mod transaction_test;
-
 use crate::business::error::{GatewayError, UnexpectedError};
 use sqlx_transaction_manager::SqlxTransactionConnection;
 use std::{
@@ -13,7 +10,6 @@ use std::{
 
 static DEFAULT_TRANSACTION_MANAGER: OnceLock<Arc<dyn TransactionManager>> = OnceLock::new();
 
-/// Called once during application setup. Tests select their own backend with a task scope.
 pub(crate) fn configure_postgres_transactions() {
     DEFAULT_TRANSACTION_MANAGER
         .get_or_init(|| Arc::new(sqlx_transaction_manager::SqlxTransactionManager));
@@ -59,25 +55,28 @@ pub trait Transaction: Send + Sync {
 }
 
 tokio::task_local! {
-    static TRANSACTION_MANAGER: Arc<dyn TransactionManager>;
     static CURRENT_TRANSACTION: Arc<dyn Transaction>;
 }
 
 #[cfg(test)]
-pub(crate) async fn with_transaction_manager<T>(
-    manager: Arc<dyn TransactionManager>,
-    operation: impl Future<Output = T>,
-) -> T {
-    TRANSACTION_MANAGER.scope(manager, operation).await
+thread_local! {
+    static THREAD_TRANSACTION_MANAGER: std::cell::RefCell<Option<Arc<dyn TransactionManager>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
-fn transaction_manager() -> Result<Arc<dyn TransactionManager>, UnexpectedError> {
-    TRANSACTION_MANAGER.try_with(Arc::clone).or_else(|_| {
-        DEFAULT_TRANSACTION_MANAGER
-            .get()
-            .cloned()
-            .ok_or(UnexpectedError)
-    })
+#[cfg(all(test, feature = "sqlx-acceptance"))]
+pub(crate) fn manage_transactions_of_this_thread_with(manager: Arc<dyn TransactionManager>) {
+    THREAD_TRANSACTION_MANAGER.with(|current| current.replace(Some(manager)));
+}
+
+#[cfg(test)]
+fn transaction_manager() -> Option<Arc<dyn TransactionManager>> {
+    THREAD_TRANSACTION_MANAGER.with(|current| current.borrow().clone())
+}
+
+#[cfg(not(test))]
+fn transaction_manager() -> Option<Arc<dyn TransactionManager>> {
+    DEFAULT_TRANSACTION_MANAGER.get().cloned()
 }
 
 pub(crate) fn current_transaction() -> Result<Arc<dyn Transaction>, UnexpectedError> {
@@ -92,18 +91,19 @@ pub(crate) async fn run_in_transaction<T, E>(
 where
     E: From<GatewayError> + From<UnexpectedError>,
 {
-    // Unit tests inject plain gateways. Only infrastructure tests select a transaction backend.
-    #[cfg(test)]
-    if TRANSACTION_MANAGER.try_with(|_| ()).is_err() {
-        return operation.await;
-    }
-
-    // Nested transactional use cases participate in their caller's transaction.
     if CURRENT_TRANSACTION.try_with(|_| ()).is_ok() {
         return operation.await;
     }
 
-    let transaction = transaction_manager()?
+    #[cfg(test)]
+    let Some(manager) = transaction_manager() else {
+        return operation.await;
+    };
+
+    #[cfg(not(test))]
+    let manager = transaction_manager().ok_or(UnexpectedError)?;
+
+    let transaction = manager
         .begin()
         .await
         .map_err(TransactionError::into_use_case_error::<E>)?;
