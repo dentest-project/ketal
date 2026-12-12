@@ -27,5 +27,7 @@ pub type GatewayFuture<'a, T> = Pin<Box<dyn Future<Output = GatewayResult<T>> + 
 pub trait OrganizationGateway: Send + Sync {
     fn find_one_by_id(&self, id: Uuid) -> GatewayFuture<'_, Option<Organization>>;
     fn find_one_by_name<'a>(&'a self, name: &'a str) -> GatewayFuture<'a, Option<Organization>>;
+    fn find_one_by_slug<'a>(&'a self, slug: &'a str) -> GatewayFuture<'a, Option<Organization>>;
     fn save<'a>(&'a self, organization: &'a Organization) -> GatewayFuture<'a, ()>;
+    fn delete<'a>(&'a self, organization: &'a Organization) -> GatewayFuture<'a, ()>;
 }

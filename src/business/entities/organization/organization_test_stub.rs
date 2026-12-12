@@ -1,19 +1,18 @@
 use super::Organization;
-use std::cmp::Ordering;
+use uuid::Uuid;
 
-impl Ord for Organization {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.name
-            .to_lowercase()
-            .cmp(&other.name.to_lowercase())
-            .then_with(|| self.id.cmp(&other.id))
-            .then_with(|| self.name.cmp(&other.name))
-            .then_with(|| self.slug.cmp(&other.slug))
+impl Organization {
+    pub(crate) fn id(&self) -> Uuid {
+        self.id
     }
 }
 
-impl PartialOrd for Organization {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+impl Organization {
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub(crate) fn slug(&self) -> &str {
+        &self.slug
     }
 }

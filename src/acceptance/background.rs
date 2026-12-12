@@ -1,0 +1,328 @@
+use super::names::Names;
+use crate::{
+    business::{
+        EntityBuilder, OwnedEntityBuilder, RelationshipBuilder,
+        entities::{
+            feature::{FeatureBuilder, feature_gateway::FeatureGateway},
+            organization::{
+                Organization, OrganizationBuilder, organization_gateway::OrganizationGateway,
+            },
+            organization_issue_tracker::{
+                IssueTracker, OrganizationIssueTrackerBuilder,
+                organization_issue_tracker_gateway::OrganizationIssueTrackerGateway,
+            },
+            organization_user::{
+                OrganizationUserBuilder, organization_user_gateway::OrganizationUserGateway,
+            },
+            path::{Path, PathBuilder, path_gateway::PathGateway},
+            project::{
+                Project, ProjectBuilder, ProjectVisibility, project_gateway::ProjectGateway,
+            },
+            project_user::{ProjectUserBuilder, project_user_gateway::ProjectUserGateway},
+            tag::{TagBuilder, tag_gateway::TagGateway},
+            user::{User, UserBuilder, user_gateway::UserGateway},
+        },
+        error::{GatewayError, UnexpectedError},
+        services::password_encoder::FakePasswordEncoder,
+    },
+    infrastructure::transaction::run_in_transaction,
+    wiring,
+};
+use serde::de::DeserializeOwned;
+use std::{fmt::Debug, future::Future, sync::Arc};
+
+#[derive(Clone)]
+pub(crate) struct Gateways {
+    pub(crate) users: Arc<dyn UserGateway>,
+    organizations: Arc<dyn OrganizationGateway>,
+    organization_users: Arc<dyn OrganizationUserGateway>,
+    issue_trackers: Arc<dyn OrganizationIssueTrackerGateway>,
+    projects: Arc<dyn ProjectGateway>,
+    project_users: Arc<dyn ProjectUserGateway>,
+    folders: Arc<dyn PathGateway>,
+    features: Arc<dyn FeatureGateway>,
+    tags: Arc<dyn TagGateway>,
+}
+
+impl Gateways {
+    pub(crate) fn wired() -> Self {
+        Self {
+            users: wiring::user_gateway(),
+            organizations: wiring::organization_gateway(),
+            organization_users: wiring::organization_user_gateway(),
+            issue_trackers: wiring::organization_issue_tracker_gateway(),
+            projects: wiring::project_gateway(),
+            project_users: wiring::project_user_gateway(),
+            folders: wiring::path_gateway(),
+            features: wiring::feature_gateway(),
+            tags: wiring::tag_gateway(),
+        }
+    }
+}
+
+pub(crate) struct Background<'a> {
+    gateways: &'a Gateways,
+    names: &'a mut Names,
+}
+
+impl<'a> Background<'a> {
+    pub(crate) fn new(gateways: &'a Gateways, names: &'a mut Names) -> Self {
+        Self { gateways, names }
+    }
+
+    pub(crate) async fn register(
+        &mut self,
+        username: &str,
+        email: Option<&str>,
+        password: Option<&str>,
+    ) -> Result<(), String> {
+        let email = email
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("{}@example.com", username.to_lowercase()));
+        let password = FakePasswordEncoder::encoded(password.unwrap_or("secret"));
+        let user = UserBuilder::init()
+            .with_username(username.to_owned())
+            .with_email(email)
+            .with_password(password)
+            .build();
+        stored(self.gateways.users.save(&user)).await?;
+        self.names.remember(username, user.id());
+
+        Ok(())
+    }
+
+    pub(crate) async fn request_password_reset(
+        &mut self,
+        username: &str,
+        code: &str,
+        minutes_ago: u64,
+    ) -> Result<(), String> {
+        let mut user = self.user(username).await?;
+        user.requested_password_reset_minutes_ago(code.to_owned(), minutes_ago);
+
+        stored(self.gateways.users.save(&user)).await
+    }
+
+    pub(crate) async fn create_organization(
+        &mut self,
+        creator: &str,
+        name: &str,
+    ) -> Result<(), String> {
+        let creator = self.user(creator).await?;
+        let organization = OrganizationBuilder::init()
+            .with_name(name.to_owned())
+            .build();
+        stored(self.gateways.organizations.save(&organization)).await?;
+        self.names.remember(name, organization.id());
+
+        let mut membership = OrganizationUserBuilder::between(&organization, &creator).build();
+        membership.make_admin();
+        stored(self.gateways.organization_users.save(&membership)).await
+    }
+
+    pub(crate) async fn join_organization(
+        &mut self,
+        username: &str,
+        organization: &str,
+        permissions: &str,
+    ) -> Result<(), String> {
+        let user = self.user(username).await?;
+        let organization = self.organization(organization).await?;
+        let mut membership = OrganizationUserBuilder::between(&organization, &user).build();
+        membership
+            .change_permissions(choices(permissions)?, &[])
+            .map_err(failed)?;
+
+        stored(self.gateways.organization_users.save(&membership)).await
+    }
+
+    pub(crate) async fn connect_issue_tracker(
+        &mut self,
+        organization: &str,
+        issue_tracker: &str,
+        api_url: &str,
+        user_identifier: &str,
+        access_token: &str,
+    ) -> Result<(), String> {
+        let organization = self.organization(organization).await?;
+        let issue_tracker: IssueTracker = choice(issue_tracker)?;
+        let configuration = OrganizationIssueTrackerBuilder::between(&organization, &issue_tracker)
+            .reachable_at(api_url.to_owned())
+            .authenticated_as(user_identifier.to_owned(), access_token.to_owned())
+            .build();
+
+        stored(self.gateways.issue_trackers.save(&configuration)).await
+    }
+
+    pub(crate) async fn create_project(
+        &mut self,
+        creator: &str,
+        visibility: &str,
+        title: &str,
+        organization: Option<&str>,
+    ) -> Result<(), String> {
+        let creator = self.user(creator).await?;
+        let builder = ProjectBuilder::init()
+            .with_title(title.to_owned())
+            .with_visibility(choice::<ProjectVisibility>(visibility)?);
+        let project = match organization {
+            Some(organization) => builder.within(&self.organization(organization).await?),
+            None => builder,
+        }
+        .build();
+        stored(self.gateways.projects.save(&project)).await?;
+        self.names.remember(title, project.id());
+        if let Some(root_folder) = project.root_folder() {
+            self.names
+                .remember(&format!("root of {title}"), root_folder.id());
+        }
+
+        let mut membership = ProjectUserBuilder::between(&project, &creator).build();
+        membership.make_admin();
+        stored(self.gateways.project_users.save(&membership)).await
+    }
+
+    pub(crate) async fn join_project(
+        &mut self,
+        username: &str,
+        project: &str,
+        permissions: &str,
+    ) -> Result<(), String> {
+        let user = self.user(username).await?;
+        let project = self.project(project).await?;
+        let mut membership = ProjectUserBuilder::between(&project, &user).build();
+        membership
+            .change_permissions(choices(permissions)?, &[], &[])
+            .map_err(failed)?;
+
+        stored(self.gateways.project_users.save(&membership)).await
+    }
+
+    pub(crate) async fn create_folder(&mut self, parent: &str, name: &str) -> Result<(), String> {
+        let parent = self.folder(parent).await?;
+        let folder = PathBuilder::init()
+            .with_name(name.to_owned())
+            .inside(&parent)
+            .build();
+        stored(self.gateways.folders.save(&folder)).await?;
+        self.names.remember(name, folder.id());
+
+        Ok(())
+    }
+
+    pub(crate) async fn create_feature(&mut self, folder: &str, title: &str) -> Result<(), String> {
+        let folder = self.folder(folder).await?;
+        let feature = FeatureBuilder::within(&folder)
+            .with_title(title.to_owned())
+            .build();
+        stored(self.gateways.features.save(&feature)).await?;
+        self.names.remember(title, feature.id());
+
+        Ok(())
+    }
+
+    pub(crate) async fn create_tag(
+        &mut self,
+        project: &str,
+        name: &str,
+        color: &str,
+    ) -> Result<(), String> {
+        let project = self.project(project).await?;
+        let tag = TagBuilder::within(&project)
+            .with_name(name.to_owned())
+            .with_color(color.to_owned())
+            .build();
+
+        stored(self.gateways.tags.save(&tag)).await
+    }
+
+    pub(crate) async fn archive_organization(&mut self, name: &str) -> Result<(), String> {
+        let mut organization = self.organization(name).await?;
+        organization.archive().map_err(failed)?;
+
+        stored(self.gateways.organizations.save(&organization)).await
+    }
+
+    pub(crate) async fn archive_project(&mut self, title: &str) -> Result<(), String> {
+        let mut project = self.project(title).await?;
+        project.archive().map_err(failed)?;
+
+        stored(self.gateways.projects.save(&project)).await
+    }
+
+    async fn user(&self, username: &str) -> Result<User, String> {
+        stored(self.gateways.users.find_one_by_username(username))
+            .await?
+            .ok_or_else(|| format!("{username} is not registered"))
+    }
+
+    async fn organization(&self, name: &str) -> Result<Organization, String> {
+        stored(self.gateways.organizations.find_one_by_name(name))
+            .await?
+            .ok_or_else(|| format!("The organization {name} does not exist"))
+    }
+
+    async fn project(&self, title: &str) -> Result<Project, String> {
+        stored(
+            self.gateways
+                .projects
+                .find_one_by_id(self.names.identifier_of(title)?),
+        )
+        .await?
+        .ok_or_else(|| format!("The project {title} does not exist"))
+    }
+
+    async fn folder(&self, name: &str) -> Result<Path, String> {
+        stored(
+            self.gateways
+                .folders
+                .find_one_by_id(self.names.identifier_of(name)?),
+        )
+        .await?
+        .ok_or_else(|| format!("The folder {name} does not exist"))
+    }
+}
+
+fn choice<T: DeserializeOwned>(text: &str) -> Result<T, String> {
+    serde_json::from_value(serde_json::Value::String(
+        text.trim().to_lowercase().replace(' ', "_"),
+    ))
+    .map_err(|error| format!("\"{text}\" is not a known choice: {error}"))
+}
+
+fn choices<T: DeserializeOwned>(text: &str) -> Result<Vec<T>, String> {
+    text.replace(" and ", ", ")
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty() && *item != "nothing")
+        .map(choice)
+        .collect()
+}
+
+fn failed(error: impl Debug) -> String {
+    format!("The background could not be built: {error:?}")
+}
+
+async fn stored<T, E: Debug>(operation: impl Future<Output = Result<T, E>>) -> Result<T, String> {
+    run_in_transaction(async {
+        operation
+            .await
+            .map_err(|error| BackgroundError(failed(error)))
+    })
+    .await
+    .map_err(|error| error.0)
+}
+
+struct BackgroundError(String);
+
+impl From<GatewayError> for BackgroundError {
+    fn from(error: GatewayError) -> Self {
+        Self(failed(error))
+    }
+}
+
+impl From<UnexpectedError> for BackgroundError {
+    fn from(error: UnexpectedError) -> Self {
+        Self(failed(error))
+    }
+}

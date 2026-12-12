@@ -1,11 +1,10 @@
 use super::ListMyOrganizations;
-use crate::business::entities::organization_user::organization_user_gateway::SqlxOrganizationUserGateway;
-use std::sync::Arc;
+use crate::wiring;
 
 impl Default for ListMyOrganizations {
     fn default() -> Self {
         Self {
-            organization_user_gateway: Arc::new(SqlxOrganizationUserGateway::new()),
+            organization_user_gateway: wiring::organization_user_gateway(),
         }
     }
 }

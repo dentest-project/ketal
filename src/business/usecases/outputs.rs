@@ -1,5 +1,9 @@
+pub mod feature;
 pub mod organization;
+pub mod organization_issue_tracker;
 pub mod organization_user;
 pub mod path;
 pub mod project;
+pub mod project_user;
+pub mod tag;
 pub mod user;

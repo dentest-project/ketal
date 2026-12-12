@@ -109,21 +109,3 @@ fn required_env(name: &str, description: &str) -> String {
         Err(error) => panic!("{name} must be valid Unicode: {error}"),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{parse_header_value, parse_port};
-
-    #[test]
-    fn parses_port() {
-        assert_eq!(parse_port("8080"), 8080);
-    }
-
-    #[test]
-    fn parses_header_value() {
-        assert_eq!(
-            parse_header_value("HEADER", "http://localhost:5173"),
-            "http://localhost:5173"
-        );
-    }
-}

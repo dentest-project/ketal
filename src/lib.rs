@@ -1,4 +1,7 @@
+#[cfg(test)]
+mod acceptance;
 mod database;
+mod wiring;
 
 pub mod business;
 pub mod infrastructure;

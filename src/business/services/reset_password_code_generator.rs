@@ -1,8 +1,8 @@
 #[cfg(test)]
-pub mod reset_password_code_generator_double;
+pub mod fake_reset_password_code_generator;
 
 #[cfg(test)]
-pub(crate) use reset_password_code_generator_double::ResetPasswordCodeGeneratorDouble;
+pub(crate) use fake_reset_password_code_generator::FakeResetPasswordCodeGenerator;
 
 pub trait ResetPasswordCodeGenerator: Send + Sync {
     fn generate(&self) -> String;

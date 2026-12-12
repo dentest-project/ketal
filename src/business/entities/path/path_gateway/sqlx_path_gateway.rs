@@ -1,13 +1,160 @@
-use super::PathGatewayError;
-use crate::business::{entities::path::Path, error::UnexpectedError};
+use super::{GatewayFuture, PathGateway, PathGatewayError};
+use crate::business::entities::project::Project;
+use crate::{
+    business::{
+        entities::{feature::feature_gateway::sqlx_feature_gateway::delete_features, path::Path},
+        error::{FolderAlreadyExistsError, UnexpectedError},
+    },
+    infrastructure::transaction::sqlx_transaction_manager::current_connection,
+};
 use sqlx::{PgConnection, Row, postgres::PgRow};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
 impl From<sqlx::Error> for PathGatewayError {
     fn from(error: sqlx::Error) -> Self {
+        if crate::database::is_unique_violation(&error) {
+            return FolderAlreadyExistsError.into();
+        }
+
         Self::Gateway(crate::database::gateway_error_from(error))
     }
+}
+
+#[derive(Clone, Default)]
+pub struct SqlxPathGateway;
+
+impl SqlxPathGateway {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl PathGateway for SqlxPathGateway {
+    fn find_one_by_id(&self, id: Uuid) -> GatewayFuture<'_, Option<Path>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let exists: Option<Uuid> = sqlx::query_scalar("SELECT id FROM path WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&mut **connection)
+                .await?;
+
+            match exists {
+                Some(id) => Ok(find_by_ids(&mut connection, &[id]).await?.remove(&id)),
+                None => Ok(None),
+            }
+        })
+    }
+
+    fn find_sub_folders<'a>(&'a self, folder: &'a Path) -> GatewayFuture<'a, Vec<Path>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let ids: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM path WHERE parent_id = $1 ORDER BY LOWER(path), id",
+            )
+            .bind(folder.id)
+            .fetch_all(&mut **connection)
+            .await?;
+            let mut folders = find_by_ids(&mut connection, &ids).await?;
+
+            Ok(ids.iter().filter_map(|id| folders.remove(id)).collect())
+        })
+    }
+
+    fn find_all_of_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<Path>> {
+        Box::pin(async move {
+            let Some(root_id) = project.root_path.as_ref().map(|root| root.id) else {
+                return Ok(Vec::new());
+            };
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let ids = subtree_ids(&mut connection, root_id).await?;
+            let mut folders = find_by_ids(&mut connection, &ids).await?;
+
+            Ok(ids.iter().filter_map(|id| folders.remove(id)).collect())
+        })
+    }
+
+    fn save<'a>(&'a self, folder: &'a Path) -> GatewayFuture<'a, ()> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            save_folder(&mut connection, folder).await
+        })
+    }
+
+    fn delete<'a>(&'a self, folder: &'a Path) -> GatewayFuture<'a, ()> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let ids = subtree_ids(&mut connection, folder.id).await?;
+            delete_folders(&mut connection, &ids).await
+        })
+    }
+}
+
+pub(crate) async fn save_folder(
+    connection: &mut PgConnection,
+    folder: &Path,
+) -> Result<(), PathGatewayError> {
+    sqlx::query(
+        r#"
+        INSERT INTO path (id, parent_id, path, slug, summary)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (id) DO UPDATE SET
+            parent_id = EXCLUDED.parent_id,
+            path = EXCLUDED.path,
+            slug = EXCLUDED.slug
+        "#,
+    )
+    .bind(folder.id)
+    .bind(folder.parent.as_ref().map(|parent| parent.id))
+    .bind(&folder.path)
+    .bind(&folder.slug)
+    .bind(&folder.summary)
+    .execute(connection)
+    .await?;
+
+    Ok(())
+}
+
+pub(crate) async fn subtree_ids(
+    connection: &mut PgConnection,
+    id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"
+        WITH RECURSIVE subtree AS (
+            SELECT id FROM path WHERE id = $1
+            UNION
+            SELECT path.id FROM path INNER JOIN subtree ON path.parent_id = subtree.id
+        )
+        SELECT id FROM subtree
+        "#,
+    )
+    .bind(id)
+    .fetch_all(connection)
+    .await
+}
+
+pub(crate) async fn delete_folders(
+    connection: &mut PgConnection,
+    ids: &[Uuid],
+) -> Result<(), PathGatewayError> {
+    let feature_ids: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM feature WHERE path_id = ANY($1)")
+            .bind(ids)
+            .fetch_all(&mut *connection)
+            .await?;
+    delete_features(&mut *connection, &feature_ids).await?;
+    sqlx::query("DELETE FROM path WHERE id = ANY($1)")
+        .bind(ids)
+        .execute(&mut *connection)
+        .await?;
+
+    Ok(())
 }
 
 pub(crate) async fn find_by_ids(

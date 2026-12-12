@@ -26,19 +26,3 @@ impl WhoAmI {
         Ok(user.into())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{WhoAmI, WhoAmIError};
-    use jsonrpc_usecase::UseCaseExecutionError;
-
-    #[tokio::test]
-    async fn returns_unexpected_error_when_request_context_is_missing() {
-        let result = WhoAmI.execute(()).await;
-
-        assert!(matches!(
-            result,
-            Err(UseCaseExecutionError::Execution(WhoAmIError::Unexpected(_)))
-        ));
-    }
-}

@@ -8,7 +8,7 @@
     {
       "name": "AddUserToOrganization",
       "summary": "Add a user to an organization.",
-      "description": "The authenticated user must have the right to administrate the organization. The user is added without permissions.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. The user is added without permissions.",
       "params": [
         {
           "name": "organizationId",
@@ -47,12 +47,627 @@
           "message": "UserAlreadyPartOfOrganization"
         },
         {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
           "code": 20011,
           "message": "OrganizationNotFound"
         },
         {
           "code": 20007,
           "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "AddUserToProject",
+      "summary": "Add a user to a project.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project. The user is added without permissions.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectUserDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20025,
+          "message": "UserAlreadyPartOfProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20007,
+          "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ArchiveOrganization",
+      "summary": "Archive an organization.",
+      "description": "The authenticated user must have the right to administrate the organization. An archived organization and its projects can still be read but can no longer be changed.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ArchiveProject",
+      "summary": "Archive a project.",
+      "description": "The authenticated user must have the right to administrate the project. An archived project can still be read but can no longer be changed.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ChangeOrganizationMemberPermissions",
+      "summary": "Change the permissions of an organization member.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. The member gets exactly the given permissions. The last administrator of the organization cannot lose the administration right.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "permissions",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationMemberOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20033,
+          "message": "OrganizationNeedsAnAdministrator"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20026,
+          "message": "UserNotPartOfOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20007,
+          "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ChangeProjectMemberPermissions",
+      "summary": "Change the permissions of a project member.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project. The member gets exactly the given permissions. The last administrator of the project cannot lose the administration right, unless the organization of the project has an administrator.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "permissions",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "write",
+                "pull",
+                "read"
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectMemberOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20032,
+          "message": "ProjectNeedsAnAdministrator"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20027,
+          "message": "UserNotPartOfProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20007,
+          "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ChangeProjectVisibility",
+      "summary": "Change the visibility of a project.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "visibility",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "private"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CloseMyAccount",
+      "summary": "Close my account.",
+      "description": "The authenticated user closes their own account and leaves every organization and project. The organizations they were the last administrator of are archived, and so are the projects they were the last administrator of, unless another administrator of the organization of the project remains.",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ConfigureOrganizationIssueTracker",
+      "summary": "Configure an issue tracker of an organization.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. An organization is connected at most once to each issue tracker: configuring it again replaces its connection.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "issueTracker",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          }
+        },
+        {
+          "name": "apiUrl",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "userIdentifier",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "accessToken",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationIssueTrackerOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CreateFeature",
+      "summary": "Create a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The feature starts as a draft, with a user story template as description. Two features of the same folder cannot have the same slug.",
+      "params": [
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20024,
+          "message": "FeatureAlreadyExists"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CreateFolder",
+      "summary": "Create a folder.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. Two folders of the same parent cannot have the same slug.",
+      "params": [
+        {
+          "name": "parentFolderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PathListItemOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20023,
+          "message": "FolderAlreadyExists"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
         },
         {
           "code": 20002,
@@ -106,6 +721,428 @@
       ]
     },
     {
+      "name": "CreateProject",
+      "summary": "Create a project.",
+      "description": "Projects cannot be created in an archived organization. The user must be authenticated. Within an organization, they must have the right to administrate it or to create projects in it. The creator administrates the project, which starts with its root folder.",
+      "params": [
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "visibility",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "private"
+            ]
+          }
+        },
+        {
+          "name": "organizationId",
+          "required": false,
+          "schema": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20020,
+          "message": "UserNotAllowedToCreateProjectInOrganization"
+        },
+        {
+          "code": 20022,
+          "message": "ProjectAlreadyExists"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CreateTag",
+      "summary": "Create a tag.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        {
+          "name": "color",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TagOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DeleteFeature",
+      "summary": "Delete a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DeleteFolder",
+      "summary": "Delete a folder.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The root folder cannot be deleted.",
+      "params": [
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20028,
+          "message": "RootFolderCannotBeChanged"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DeleteOrganization",
+      "summary": "Delete an organization.",
+      "description": "The authenticated user must have the right to administrate the organization. Its projects, members and issue trackers are deleted with it.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DeleteProject",
+      "summary": "Delete a project.",
+      "description": "The authenticated user must have the right to administrate the project. Its folders, features, steps, tags and members are deleted with it.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "LeaveOrganization",
+      "summary": "Leave an organization.",
+      "description": "The authenticated user must be a member of the organization. The last administrator of the organization cannot leave it.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20033,
+          "message": "OrganizationNeedsAnAdministrator"
+        },
+        {
+          "code": 20026,
+          "message": "UserNotPartOfOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "LeaveProject",
+      "summary": "Leave a project.",
+      "description": "The authenticated user must be a member of the project. The last administrator of the project cannot leave it, unless the organization of the project has an administrator.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20032,
+          "message": "ProjectNeedsAnAdministrator"
+        },
+        {
+          "code": 20027,
+          "message": "UserNotPartOfProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "ListMyOrganizations",
       "summary": "List the organizations the authenticated user belongs to.",
       "description": "The user must be authenticated. No organization permissions are required. Organizations are ordered alphabetically by name.",
@@ -146,6 +1183,209 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListOrganizationIssueTrackers",
+      "summary": "List the issue trackers of an organization.",
+      "description": "The authenticated user must have the right to administrate the organization.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationIssueTrackerListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListOrganizationMembers",
+      "summary": "List the members of an organization.",
+      "description": "The authenticated user must have the right to administrate the organization. Members without permissions are shown with the read permission.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationMemberListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListOrganizationProjects",
+      "summary": "List the projects of an organization.",
+      "description": "Anyone sees the public projects. Members of the organization also see its internal projects. Members of a private project and administrators of the organization see it.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListProjectMembers",
+      "summary": "List the members of a project.",
+      "description": "The authenticated user must have the right to administrate the project. Members without permissions are shown with the read permission.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectMemberListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListProjectTags",
+      "summary": "List the tags of a project.",
+      "description": "Anyone may read a public project. Otherwise the authenticated user must be allowed to read the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TagListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
         },
         {
           "code": 20002,
@@ -212,6 +1452,120 @@
       ]
     },
     {
+      "name": "MoveFolder",
+      "summary": "Move a folder.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The root folder cannot be moved, a folder cannot be moved into itself or into one of its sub-folders, nor into another project.",
+      "params": [
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "parentFolderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PathListItemOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20028,
+          "message": "RootFolderCannotBeChanged"
+        },
+        {
+          "code": 20029,
+          "message": "FolderCannotBeMovedIntoItself"
+        },
+        {
+          "code": 20030,
+          "message": "FolderCannotBeMovedToAnotherProject"
+        },
+        {
+          "code": 20023,
+          "message": "FolderAlreadyExists"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RegenerateMyPullToken",
+      "summary": "Regenerate my pull token for a project.",
+      "description": "The authenticated user must be a member of the project with the pull permission. The previous token stops working.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PullTokenOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20021,
+          "message": "UserNotAllowedToPullProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "Register",
       "summary": "Register a new user.",
       "params": [
@@ -264,6 +1618,385 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RemoveOrganizationIssueTracker",
+      "summary": "Remove an issue tracker from an organization.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "issueTracker",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20031,
+          "message": "IssueTrackerConfigurationNotFound"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RemoveUserFromOrganization",
+      "summary": "Remove a user from an organization.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. The last administrator of the organization cannot be removed.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20033,
+          "message": "OrganizationNeedsAnAdministrator"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20026,
+          "message": "UserNotPartOfOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20007,
+          "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RemoveUserFromProject",
+      "summary": "Remove a user from a project.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project. The last administrator of the project cannot be removed, unless the organization of the project has an administrator.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20032,
+          "message": "ProjectNeedsAnAdministrator"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20027,
+          "message": "UserNotPartOfProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20007,
+          "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RenameFolder",
+      "summary": "Rename a folder.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The root folder cannot be renamed, and two folders of the same parent cannot have the same slug.",
+      "params": [
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PathListItemOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20028,
+          "message": "RootFolderCannotBeChanged"
+        },
+        {
+          "code": 20023,
+          "message": "FolderAlreadyExists"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RenameOrganization",
+      "summary": "Rename an organization.",
+      "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. No other organization may have the same name.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20010,
+          "message": "OrganizationAlreadyExists"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RenameProject",
+      "summary": "Rename a project.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20022,
+          "message": "ProjectAlreadyExists"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
         },
         {
           "code": 20009,
@@ -357,6 +2090,401 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RevealMyPullToken",
+      "summary": "Reveal my pull token for a project.",
+      "description": "The authenticated user must be a member of the project with the pull permission. The token is generated the first time it is revealed.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PullTokenOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20021,
+          "message": "UserNotAllowedToPullProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "SearchOrganizationMembers",
+      "summary": "Search the members of an organization.",
+      "description": "The authenticated user must have the right to administrate the organization. Returns its members whose username contains the searched text, ignoring case. An empty search finds nobody.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "search",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/UserListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "SearchUsers",
+      "summary": "Search users by username.",
+      "description": "The user must be authenticated. Returns the users whose username contains the searched text, ignoring case. An empty search finds nobody.",
+      "params": [
+        {
+          "name": "search",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/UserListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ShowFolder",
+      "summary": "Show a folder.",
+      "description": "Anyone may read a public project. Otherwise the authenticated user must be allowed to read the project of the folder.",
+      "params": [
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FolderDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ShowOrganization",
+      "summary": "Show an organization.",
+      "description": "Anyone can see an organization. The permissions are the ones of the authenticated user, empty when they are not a member.",
+      "params": [
+        {
+          "name": "organizationSlug",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/OrganizationOverviewOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ShowProject",
+      "summary": "Show a project.",
+      "description": "Anyone may read a public project. Otherwise the authenticated user must be allowed to read the project. Without an organization slug, only the projects outside of any organization are found.",
+      "params": [
+        {
+          "name": "projectSlug",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "organizationSlug",
+          "required": false,
+          "schema": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ShowProjectFolders",
+      "summary": "Show the folders of a project.",
+      "description": "Anyone may read a public project. Otherwise the authenticated user must be allowed to read the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectFolderTreeOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "UnarchiveOrganization",
+      "summary": "Unarchive an organization.",
+      "description": "The authenticated user must have the right to administrate the organization. The organization and the projects that were not archived on their own can be changed again.",
+      "params": [
+        {
+          "name": "organizationId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20013,
+          "message": "UserNotAllowedToAdministrateOrganization"
+        },
+        {
+          "code": 20037,
+          "message": "OrganizationNotArchived"
+        },
+        {
+          "code": 20011,
+          "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "UnarchiveProject",
+      "summary": "Unarchive a project.",
+      "description": "The authenticated user must have the right to administrate the project. A project of an archived organization cannot be unarchived until its organization is.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20035,
+          "message": "OrganizationArchived"
+        },
+        {
+          "code": 20036,
+          "message": "ProjectNotArchived"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
         },
         {
           "code": 20009,
@@ -569,7 +2697,8 @@
           "title",
           "slug",
           "visibility",
-          "rootPath"
+          "rootPath",
+          "archived"
         ],
         "properties": {
           "id": {
@@ -598,6 +2727,9 @@
                 "type": "null"
               }
             ]
+          },
+          "archived": {
+            "type": "boolean"
           }
         }
       },
@@ -645,6 +2777,568 @@
             "minimum": 1,
             "description": "The number of minutes remaining before another reset password request is allowed."
           }
+        }
+      },
+      "UserListItemOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "UserListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UserListItemOutput"
+        }
+      },
+      "OrganizationOverviewOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "permissions",
+          "issueTrackers",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          },
+          "issueTrackers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationIssueTrackerSummaryOutput"
+            }
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrganizationMemberOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserListItemOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "OrganizationMemberListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganizationMemberOutput"
+        }
+      },
+      "OrganizationIssueTrackerOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "issueTracker",
+          "apiUrl",
+          "userIdentifier",
+          "accessToken"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issueTracker": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          },
+          "apiUrl": {
+            "type": "string"
+          },
+          "userIdentifier": {
+            "type": "string"
+          },
+          "accessToken": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationIssueTrackerSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "issueTracker"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issueTracker": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          }
+        }
+      },
+      "OrganizationIssueTrackerListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganizationIssueTrackerOutput"
+        }
+      },
+      "ProjectSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "organization",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "organization": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "visibility",
+          "rootFolder",
+          "organization",
+          "permissions",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "private"
+            ]
+          },
+          "rootFolder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PathListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "organization": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "write",
+                "pull",
+                "read"
+              ]
+            }
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectUserDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project",
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryOutput"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserListItemOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "write",
+                "pull",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "ProjectMemberOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserListItemOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "write",
+                "pull",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "ProjectMemberListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProjectMemberOutput"
+        }
+      },
+      "PullTokenOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "FolderParentOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderParentOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "FolderDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parent",
+          "project",
+          "subFolders",
+          "features"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderParentOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryOutput"
+          },
+          "subFolders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PathListItemOutput"
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureSummaryOutput"
+            }
+          }
+        }
+      },
+      "FolderTreeOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "subFolders"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subFolders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolderTreeOutput"
+            }
+          }
+        }
+      },
+      "ProjectFolderTreeOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project",
+          "rootFolder"
+        ],
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryOutput"
+          },
+          "rootFolder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderTreeOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "FeatureSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ready_to_dev",
+              "live"
+            ]
+          }
+        }
+      },
+      "FeatureDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status",
+          "description",
+          "folder"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ready_to_dev",
+              "live"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/PathListItemOutput"
+          }
+        }
+      },
+      "TagOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
+      },
+      "TagListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TagOutput"
         }
       }
     }

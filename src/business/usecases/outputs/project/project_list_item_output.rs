@@ -10,4 +10,5 @@ pub struct ProjectListItemOutput {
     pub slug: String,
     pub visibility: ProjectVisibility,
     pub root_path: Option<PathListItemOutput>,
+    pub archived: bool,
 }

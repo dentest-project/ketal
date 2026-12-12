@@ -23,3 +23,9 @@ thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }
 tower-http = { version = "0.6", features = ["cors"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[features]
+sqlx-acceptance = []
+
+[dev-dependencies]
+cucumber = "0.23"

@@ -2,7 +2,7 @@ use super::User;
 use crate::business::{
     services::token_generator::TokenSubject,
     usecases::outputs::user::{
-        ResetPasswordRequestRecipient, UserDetailedOutput, UserListItemOutput,
+        ResetPasswordRequestRecipient, UserDetailedOutput, UserListItemOutput, UserListOutput,
     },
 };
 
@@ -39,5 +39,11 @@ impl From<&User> for ResetPasswordRequestRecipient {
             email: user.email.clone(),
             reset_password_code: user.reset_password_code.clone(),
         }
+    }
+}
+
+impl From<&[User]> for UserListOutput {
+    fn from(users: &[User]) -> Self {
+        Self(users.iter().map(UserListItemOutput::from).collect())
     }
 }

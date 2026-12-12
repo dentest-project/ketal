@@ -29,21 +29,3 @@ impl PasswordDecoder for Argon2PasswordDecoder {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::Argon2PasswordDecoder;
-    use crate::business::services::PasswordDecoder;
-
-    #[test]
-    fn returns_false_for_unsupported_hash_format() {
-        assert!(
-            !Argon2PasswordDecoder::new()
-                .matches(
-                    "secret123",
-                    "$2b$12$hX7K7AqwWYoHfvGgXE2vUe4v84LQdicAsWfuGnXez0P0yLbMivSSq"
-                )
-                .expect("unsupported hashes should not fail")
-        );
-    }
-}

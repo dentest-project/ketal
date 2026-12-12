@@ -1,3 +1,7 @@
+mod organization_member_list_output;
+mod organization_member_output;
 mod organization_user_detailed_output;
 
+pub use organization_member_list_output::OrganizationMemberListOutput;
+pub use organization_member_output::OrganizationMemberOutput;
 pub use organization_user_detailed_output::OrganizationUserDetailedOutput;

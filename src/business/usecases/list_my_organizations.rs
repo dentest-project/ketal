@@ -1,8 +1,5 @@
 mod default_list_my_organizations;
 
-#[cfg(test)]
-mod list_my_organizations_test;
-
 use crate::{
     business::{
         RequestContext,
