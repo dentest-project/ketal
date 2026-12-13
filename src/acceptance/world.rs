@@ -1,6 +1,7 @@
 use super::{
     answer::Answer,
     arguments::Arguments,
+    assistant::{Assistant, CLIENT_URL, LOOPBACK},
     background::{Background, Gateways},
     follower::Follower,
     names::Names,
@@ -9,6 +10,7 @@ use super::{
     use_case_call::{ACTOR_HEADER, UseCaseCall},
 };
 use crate::{
+    assistant_router, build_assistant_service,
     business::{
         RequestContext,
         entities::organization_issue_tracker::issue_tracker_client::FakeIssueTrackerClient,
@@ -19,8 +21,10 @@ use crate::{
     infrastructure::transaction::{TransactionError, run_in_transaction},
     wiring,
 };
+use axum::Router;
 use cucumber::World;
 use jsonrpc_usecase::JsonRpcService;
+use rmcp::model::Tool;
 use serde_json::Value;
 use std::{collections::HashMap, fmt, sync::Arc};
 use uuid::Uuid;
@@ -34,10 +38,13 @@ pub(crate) struct AcceptanceWorld {
     reactions: Reactions,
     issue_trackers: Arc<FakeIssueTrackerClient>,
     service: JsonRpcService,
+    assistant_router: Router,
     names: Names,
     actor: Option<String>,
     last_call: Option<UseCaseCall>,
     followers: HashMap<String, Follower>,
+    assistant: Option<Assistant>,
+    offered_tools: Vec<Tool>,
 }
 
 impl fmt::Debug for AcceptanceWorld {
@@ -54,31 +61,46 @@ impl AcceptanceWorld {
     fn new() -> Result<Self, std::io::Error> {
         let persistence = Persistence::selected();
         let storage = persistence.new_scenario_storage();
-        let (gateways, reactions, issue_trackers, service) =
-            wiring::while_wiring_scenario(storage.clone(), || {
-                let gateways = Gateways::wired();
-                let reactions = Reactions::wired();
-                let issue_trackers = wiring::fake_issue_tracker_client();
-                let users = gateways.users.clone();
-                let service = JsonRpcService::builder()
-                    .endpoint("/rpc")
-                    .async_context_builder(move |request| {
-                        let users = users.clone();
-                        let actor = request.headers().get(ACTOR_HEADER).map(str::to_owned);
+        let wired = wiring::while_wiring_scenario(storage.clone(), || {
+            let gateways = Gateways::wired();
+            let reactions = Reactions::wired();
+            let issue_trackers = wiring::fake_issue_tracker_client();
+            let users = gateways.users.clone();
+            let service = JsonRpcService::builder()
+                .endpoint("/rpc")
+                .async_context_builder(move |request| {
+                    let users = users.clone();
+                    let actor = request.headers().get(ACTOR_HEADER).map(str::to_owned);
 
-                        async move {
-                            RequestContext {
-                                user: acting_user(users, actor).await,
-                            }
+                    async move {
+                        RequestContext {
+                            user: acting_user(users, actor).await,
                         }
-                    })
-                    .build();
+                    }
+                })
+                .build()
+                .map_err(|error| format!("The use cases cannot be registered: {error:?}"))?;
+            let assistant_service = build_assistant_service().map_err(|error| {
+                format!("The use cases cannot be offered to assistants: {error:?}")
+            })?;
+            let assistant_router = assistant_router(
+                service.clone(),
+                assistant_service,
+                vec![LOOPBACK.to_owned()],
+                CLIENT_URL.to_owned(),
+            )
+            .map_err(|error| format!("The assistants cannot be served: {error}"))?;
 
-                (gateways, reactions, issue_trackers, service)
-            });
-        let service = service.map_err(|error| {
-            std::io::Error::other(format!("The use cases cannot be registered: {error:?}"))
-        })?;
+            Ok::<_, String>((
+                gateways,
+                reactions,
+                issue_trackers,
+                service,
+                assistant_router,
+            ))
+        });
+        let (gateways, reactions, issue_trackers, service, assistant_router) =
+            wired.map_err(std::io::Error::other)?;
 
         Ok(Self {
             persistence,
@@ -87,10 +109,13 @@ impl AcceptanceWorld {
             reactions,
             issue_trackers,
             service,
+            assistant_router,
             names: Names::default(),
             actor: None,
             last_call: None,
             followers: HashMap::new(),
+            assistant: None,
+            offered_tools: Vec::new(),
         })
     }
 
@@ -113,6 +138,96 @@ impl AcceptanceWorld {
         action: &str,
         rows: Option<&[Vec<String>]>,
     ) -> Result<(), String> {
+        let call = self
+            .prepared_call(actor, action, rows)
+            .await?
+            .call(&self.service)
+            .await?;
+
+        self.remember(call).await
+    }
+
+    pub(crate) async fn ask_assistant(
+        &mut self,
+        actor: Option<String>,
+        action: &str,
+        rows: Option<&[Vec<String>]>,
+    ) -> Result<(), String> {
+        let call = self.prepared_call(actor, action, rows).await?;
+        let call = call.ask(self.assistant().await?).await?;
+
+        self.remember(call).await
+    }
+
+    pub(crate) async fn attempt_with_assistant(
+        &mut self,
+        action: &str,
+        rows: Option<&[Vec<String>]>,
+    ) -> Result<(), String> {
+        let call = self.prepared_call(None, action, rows).await?;
+        call.attempt(self.assistant().await?).await?;
+
+        Ok(())
+    }
+
+    pub(crate) async fn connect_assistant(&mut self, scope: &str) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+        let actor = self.signed_in_actor()?;
+
+        self.assistant().await?.connect(&actor, scope).await
+    }
+
+    pub(crate) async fn renew_assistant_tokens(&mut self, previous: bool) -> Result<(), String> {
+        let actor = self.signed_in_actor()?;
+
+        self.assistant().await?.renew_tokens(&actor, previous).await
+    }
+
+    pub(crate) async fn ask_scope_for_assistant(&mut self, scope: &str) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+
+        self.assistant().await?.ask_for_scope(scope).await
+    }
+
+    pub(crate) async fn disconnect_assistant(&mut self) -> Result<(), String> {
+        let actor = self.signed_in_actor()?;
+
+        self.assistant().await?.disconnect(&actor).await
+    }
+
+    pub(crate) async fn connected_assistant(&mut self) -> Result<&Assistant, String> {
+        self.ensure_storage_is_emptied().await?;
+
+        Ok(self.assistant().await?)
+    }
+
+    fn signed_in_actor(&self) -> Result<String, String> {
+        self.actor
+            .clone()
+            .ok_or_else(|| "Nobody is signed in".to_owned())
+    }
+
+    pub(crate) async fn look_at_assistant_tools(
+        &mut self,
+        actor: Option<String>,
+    ) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+        let actor = actor.or_else(|| self.actor.clone());
+        self.offered_tools = self.assistant().await?.tools(actor.as_deref()).await?;
+
+        Ok(())
+    }
+
+    pub(crate) fn offered_tool(&self, name: &str) -> Option<&Tool> {
+        self.offered_tools.iter().find(|tool| tool.name == name)
+    }
+
+    async fn prepared_call(
+        &mut self,
+        actor: Option<String>,
+        action: &str,
+        rows: Option<&[Vec<String>]>,
+    ) -> Result<UseCaseCall, String> {
         self.ensure_storage_is_emptied().await?;
         if let Some(previous_call) = &self.last_call {
             previous_call.answer()?;
@@ -125,11 +240,11 @@ impl AcceptanceWorld {
             }
             None => call,
         };
-        let call = call
-            .by(actor.or_else(|| self.actor.clone()))
-            .call(&self.service)
-            .await?;
 
+        Ok(call.by(actor.or_else(|| self.actor.clone())))
+    }
+
+    async fn remember(&mut self, call: UseCaseCall) -> Result<(), String> {
         if let Ok(answer) = call.answer() {
             self.reactions.react_to(call.use_case(), answer).await?;
             remember_names(&mut self.names, answer);
@@ -137,6 +252,18 @@ impl AcceptanceWorld {
         self.last_call = Some(call);
 
         Ok(())
+    }
+
+    async fn assistant(&mut self) -> Result<&mut Assistant, String> {
+        if self.assistant.is_none() {
+            self.assistant = Some(
+                Assistant::serving(self.assistant_router.clone(), self.service.clone()).await?,
+            );
+        }
+
+        self.assistant
+            .as_mut()
+            .ok_or_else(|| "The assistant is not connected".to_owned())
     }
 
     pub(crate) async fn follow(&mut self, actor: String, feature: &str) -> Result<(), String> {

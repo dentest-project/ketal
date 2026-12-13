@@ -90,7 +90,8 @@ fn param_of(text: &str) -> SentencePart {
             content: name.trim().to_owned(),
             strategy: Some("fake_data"),
             choices: None,
-            fake_data_type: Some(fake_data_type.trim().replace(' ', "_")),
+            fake_data_type: Some(fake_data_type.trim().replace(' ', "_"))
+                .filter(|kind| !kind.is_empty()),
         };
     }
 

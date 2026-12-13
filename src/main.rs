@@ -7,9 +7,9 @@ use axum::{
 };
 use jsonrpc_usecase::axum as jsonrpc_axum;
 use ketal::{
-    apply_database_migrations, build_service,
+    apply_database_migrations, assistant_router, build_assistant_service, build_service,
     infrastructure::{
-        config::{cors_allowed_origin, server_bind_address},
+        config::{allowed_origin, cors_allowed_origin, mcp_allowed_hosts, server_bind_address},
         live,
     },
     relay_feature_changes,
@@ -29,8 +29,28 @@ async fn main() {
         .allow_origin(cors_allowed_origin())
         .allow_methods([Method::GET, Method::POST])
         .allow_headers([CONTENT_TYPE, AUTHORIZATION]);
+    let assistant_service = match build_assistant_service() {
+        Ok(assistant_service) => assistant_service,
+        Err(error) => {
+            eprintln!("The use cases cannot be offered to assistants: {error:?}");
+            std::process::exit(1);
+        }
+    };
+    let assistants = match assistant_router(
+        service.clone(),
+        assistant_service,
+        mcp_allowed_hosts(),
+        allowed_origin(),
+    ) {
+        Ok(assistants) => assistants,
+        Err(error) => {
+            eprintln!("The MCP tools cannot be described: {error}");
+            std::process::exit(1);
+        }
+    };
     let app = jsonrpc_axum::router(service.clone())
         .merge(live::router(service))
+        .merge(assistants)
         .layer(cors);
     let bind_addr = server_bind_address();
     let listener = TcpListener::bind(&bind_addr)
@@ -41,6 +61,7 @@ async fn main() {
         .expect("TCP listener should expose its local address");
 
     println!("JSON-RPC server listening on http://{listen_addr}/rpc");
+    println!("MCP server listening on http://{listen_addr}/mcp");
     serve(listener, app).await.expect("HTTP server failed");
 }
 

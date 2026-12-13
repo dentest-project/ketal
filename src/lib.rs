@@ -7,12 +7,18 @@ mod wiring;
 pub mod business;
 pub mod infrastructure;
 
+use axum::Router;
 use jsonrpc_usecase::{JsonRpcService, RegistrationError};
 use std::sync::Arc;
 
 use crate::{
     business::entities::user::user_gateway::SqlxUserGateway,
-    infrastructure::{auth::RequestContextBuilder, transaction::configure_postgres_transactions},
+    infrastructure::{
+        auth::{AssistantAccess, AssistantRequestContextBuilder, RequestContextBuilder},
+        mcp::{self, ToolCatalogueError},
+        oauth,
+        transaction::configure_postgres_transactions,
+    },
 };
 
 pub async fn relay_feature_changes() {
@@ -35,4 +41,42 @@ pub fn build_service() -> Result<JsonRpcService, RegistrationError> {
             async move { context_builder.build(request).await }
         })
         .build()
+}
+
+pub fn build_assistant_service() -> Result<JsonRpcService, RegistrationError> {
+    let context_builder =
+        AssistantRequestContextBuilder::new(assistant_access(), wiring::user_gateway());
+
+    JsonRpcService::builder()
+        .endpoint("/mcp")
+        .async_context_builder(move |request| {
+            let context_builder = context_builder.clone();
+
+            async move { context_builder.build(request).await }
+        })
+        .build()
+}
+
+pub fn assistant_router(
+    service: JsonRpcService,
+    assistant_service: JsonRpcService,
+    allowed_hosts: Vec<String>,
+    client_url: String,
+) -> Result<Router, ToolCatalogueError> {
+    let authorization_server = wiring::authorization_server();
+    let mcp = mcp::router(
+        assistant_service,
+        assistant_access(),
+        authorization_server.clone(),
+        allowed_hosts,
+    )?;
+
+    Ok(mcp.merge(oauth::router(service, authorization_server, client_url)))
+}
+
+fn assistant_access() -> AssistantAccess {
+    AssistantAccess::new(
+        wiring::assistant_access_tokens(),
+        wiring::assistant_connection_gateway(),
+    )
 }

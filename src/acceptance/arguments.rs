@@ -52,6 +52,10 @@ impl<'a> Arguments<'a> {
                 "examples" => Some(("examples", examples_of(value)?)),
                 "table" => Some(("content", table_of(value))),
                 "table template" => Some(("extraParamTemplate", template_of(value))),
+                "assistant" => Some((
+                    "clientId",
+                    Value::String(self.names.identifier_of(value)?.to_string()),
+                )),
                 _ => None,
             };
             if let Some((name, value)) = special {

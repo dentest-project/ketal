@@ -28,8 +28,9 @@ use crate::{
             user::User,
         },
         error::{
-            GatewayError, ProjectArchivedError, StepNotFoundError, StepPartUsedInScenariosError,
-            TagNotFoundError, UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
+            FakeDataWithoutKindError, GatewayError, ProjectArchivedError, StepNotFoundError,
+            StepPartUsedInScenariosError, TagNotFoundError, UnexpectedError,
+            UserNotAllowedToWriteInProjectError, use_case_error,
         },
         usecases::{inputs::StepPartInput, outputs::step::StepOutput},
     },
@@ -53,6 +54,7 @@ pub struct RewriteStep {
 
 use_case_error! {
     pub enum RewriteStepError {
+        FakeDataWithoutKind(FakeDataWithoutKindError),
         ProjectArchived(ProjectArchivedError),
         UserNotAllowedToWriteInProject(UserNotAllowedToWriteInProjectError),
         StepPartUsedInScenarios(StepPartUsedInScenariosError),
@@ -140,6 +142,7 @@ impl RewriteStep {
             input.extra_param_template,
             &parts_used_in_scenarios,
         )?;
+        step.ensure_fake_data_has_a_kind()?;
         self.step_gateway.save(&step).await?;
 
         Ok((&step).into())

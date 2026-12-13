@@ -1,6 +1,7 @@
 Feature: Create a step
   People allowed to write in a project create the steps used to write its scenarios.
-  A step is a sentence made of words and parameters, and it can be tagged.
+  A step is a sentence made of words and parameters, and it can be tagged. Parameters and table
+  template columns made of fake data always say which kind of data to generate.
 
   Background:
     Given these people are registered:
@@ -69,6 +70,27 @@ Feature: Create a step
       | tags             | nothing                   |
     Then the answer contains:
       | extra param template' fake data type | email, full name |
+
+  Scenario: A parameter made of fake data needs a kind of data
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                   |
+      | type             | given                    |
+      | extra param type | none                     |
+      | sentence         | I am signed in as {name ~} |
+      | tags             | nothing                  |
+    Then it fails because the fake data is without a kind
+
+  Scenario: A table template column made of fake data needs a kind of data
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                  |
+      | type             | given                   |
+      | extra param type | table                   |
+      | sentence         | these people exist      |
+      | table template   | email ~ email, name ~   |
+      | tags             | nothing                 |
+    Then it fails because the fake data is without a kind
 
   Scenario: The tags must belong to the project
     Given I am signed in as Alice

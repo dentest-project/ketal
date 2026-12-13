@@ -1,5 +1,9 @@
 use crate::business::{
     entities::{
+        assistant::assistant_gateway::AssistantGateway,
+        assistant_authorization_code::assistant_authorization_code_gateway::AssistantAuthorizationCodeGateway,
+        assistant_authorization_request::assistant_authorization_request_gateway::AssistantAuthorizationRequestGateway,
+        assistant_connection::assistant_connection_gateway::AssistantConnectionGateway,
         domain_entity::domain_entity_gateway::DomainEntityGateway,
         domain_fixture::domain_fixture_gateway::DomainFixtureGateway,
         feature::feature_gateway::FeatureGateway,
@@ -17,16 +21,51 @@ use crate::business::{
         user::user_gateway::UserGateway,
     },
     services::{
-        FakeDataGenerator, PasswordDecoder, PasswordEncoder, PullTokenGenerator,
-        ResetPasswordCodeGenerator, TokenGenerator,
+        AssistantAccessTokens, AssistantMetadataDocuments, AuthorizationServer, FakeDataGenerator,
+        PasswordDecoder, PasswordEncoder, PullTokenGenerator, ResetPasswordCodeGenerator,
+        SecretGenerator, TokenGenerator,
     },
 };
 use std::sync::Arc;
 
 #[cfg(test)]
 pub(crate) use implementations::{
-    ScenarioStorage, fake_issue_tracker_client, while_wiring_scenario,
+    ScenarioStorage, fake_assistant_metadata_documents, fake_issue_tracker_client,
+    while_wiring_scenario,
 };
+
+pub(crate) fn assistant_gateway() -> Arc<dyn AssistantGateway> {
+    implementations::assistant_gateway()
+}
+
+pub(crate) fn assistant_authorization_request_gateway()
+-> Arc<dyn AssistantAuthorizationRequestGateway> {
+    implementations::assistant_authorization_request_gateway()
+}
+
+pub(crate) fn assistant_authorization_code_gateway() -> Arc<dyn AssistantAuthorizationCodeGateway> {
+    implementations::assistant_authorization_code_gateway()
+}
+
+pub(crate) fn assistant_connection_gateway() -> Arc<dyn AssistantConnectionGateway> {
+    implementations::assistant_connection_gateway()
+}
+
+pub(crate) fn assistant_access_tokens() -> Arc<dyn AssistantAccessTokens> {
+    implementations::assistant_access_tokens()
+}
+
+pub(crate) fn assistant_metadata_documents() -> Arc<dyn AssistantMetadataDocuments> {
+    implementations::assistant_metadata_documents()
+}
+
+pub(crate) fn authorization_server() -> Arc<dyn AuthorizationServer> {
+    implementations::authorization_server()
+}
+
+pub(crate) fn secret_generator() -> Arc<dyn SecretGenerator> {
+    implementations::secret_generator()
+}
 
 pub(crate) fn domain_entity_gateway() -> Arc<dyn DomainEntityGateway> {
     implementations::domain_entity_gateway()
@@ -108,6 +147,10 @@ pub(crate) fn token_generator() -> Arc<dyn TokenGenerator> {
 mod implementations {
     use crate::{
         business::entities::{
+            assistant::assistant_gateway::SqlxAssistantGateway,
+            assistant_authorization_code::assistant_authorization_code_gateway::SqlxAssistantAuthorizationCodeGateway,
+            assistant_authorization_request::assistant_authorization_request_gateway::SqlxAssistantAuthorizationRequestGateway,
+            assistant_connection::assistant_connection_gateway::SqlxAssistantConnectionGateway,
             domain_entity::domain_entity_gateway::SqlxDomainEntityGateway,
             domain_fixture::domain_fixture_gateway::SqlxDomainFixtureGateway,
             feature::feature_gateway::SqlxFeatureGateway,
@@ -125,6 +168,9 @@ mod implementations {
             user::user_gateway::SqlxUserGateway,
         },
         infrastructure::services::{
+            assistant_access_tokens::JwtAssistantAccessTokens,
+            assistant_metadata_documents::HttpAssistantMetadataDocuments,
+            authorization_server::ConfiguredAuthorizationServer,
             fake_data_generator::RandomFakeDataGenerator,
             password_decoder::{
                 Argon2PasswordDecoder, BcryptPasswordDecoder, MultiplePasswordDecoder,
@@ -132,10 +178,45 @@ mod implementations {
             password_encoder::Argon2PasswordEncoder,
             pull_token_generator::UuidPullTokenGenerator,
             reset_password_code_generator::UuidResetPasswordCodeGenerator,
+            secret_generator::RandomSecretGenerator,
             token_generator::JwtTokenGenerator,
         },
     };
     use std::sync::Arc;
+
+    pub(super) fn assistant_gateway() -> Arc<SqlxAssistantGateway> {
+        Arc::new(SqlxAssistantGateway::new())
+    }
+
+    pub(super) fn assistant_authorization_request_gateway()
+    -> Arc<SqlxAssistantAuthorizationRequestGateway> {
+        Arc::new(SqlxAssistantAuthorizationRequestGateway::new())
+    }
+
+    pub(super) fn assistant_authorization_code_gateway()
+    -> Arc<SqlxAssistantAuthorizationCodeGateway> {
+        Arc::new(SqlxAssistantAuthorizationCodeGateway::new())
+    }
+
+    pub(super) fn assistant_connection_gateway() -> Arc<SqlxAssistantConnectionGateway> {
+        Arc::new(SqlxAssistantConnectionGateway::new())
+    }
+
+    pub(super) fn assistant_access_tokens() -> Arc<JwtAssistantAccessTokens> {
+        Arc::new(JwtAssistantAccessTokens::new(authorization_server()))
+    }
+
+    pub(super) fn assistant_metadata_documents() -> Arc<HttpAssistantMetadataDocuments> {
+        Arc::new(HttpAssistantMetadataDocuments::new())
+    }
+
+    pub(super) fn authorization_server() -> Arc<ConfiguredAuthorizationServer> {
+        Arc::new(ConfiguredAuthorizationServer::new())
+    }
+
+    pub(super) fn secret_generator() -> Arc<RandomSecretGenerator> {
+        Arc::new(RandomSecretGenerator::new())
+    }
 
     pub(super) fn domain_entity_gateway() -> Arc<SqlxDomainEntityGateway> {
         Arc::new(SqlxDomainEntityGateway::new())
@@ -221,6 +302,10 @@ mod implementations {
 mod implementations {
     #[cfg(feature = "sqlx-acceptance")]
     use crate::business::entities::{
+        assistant::assistant_gateway::SqlxAssistantGateway,
+        assistant_authorization_code::assistant_authorization_code_gateway::SqlxAssistantAuthorizationCodeGateway,
+        assistant_authorization_request::assistant_authorization_request_gateway::SqlxAssistantAuthorizationRequestGateway,
+        assistant_connection::assistant_connection_gateway::SqlxAssistantConnectionGateway,
         domain_entity::domain_entity_gateway::SqlxDomainEntityGateway,
         domain_fixture::domain_fixture_gateway::SqlxDomainFixtureGateway,
         feature::feature_gateway::SqlxFeatureGateway,
@@ -234,6 +319,16 @@ mod implementations {
     };
     use crate::business::{
         entities::{
+            assistant::assistant_gateway::{AssistantGateway, InMemoryAssistantGateway},
+            assistant_authorization_code::assistant_authorization_code_gateway::{
+                AssistantAuthorizationCodeGateway, InMemoryAssistantAuthorizationCodeGateway,
+            },
+            assistant_authorization_request::assistant_authorization_request_gateway::{
+                AssistantAuthorizationRequestGateway, InMemoryAssistantAuthorizationRequestGateway,
+            },
+            assistant_connection::assistant_connection_gateway::{
+                AssistantConnectionGateway, InMemoryAssistantConnectionGateway,
+            },
             domain_entity::domain_entity_gateway::{
                 DomainEntityGateway, InMemoryDomainEntityGateway,
             },
@@ -262,11 +357,14 @@ mod implementations {
         },
         in_memory_database::InMemoryDatabase,
         services::{
+            assistant_access_tokens::FakeAssistantAccessTokens,
+            assistant_metadata_documents::FakeAssistantMetadataDocuments,
+            authorization_server::FakeAuthorizationServer,
             fake_data_generator::PredictableFakeDataGenerator,
             password_decoder::FakePasswordDecoder, password_encoder::FakePasswordEncoder,
             pull_token_generator::FakePullTokenGenerator,
             reset_password_code_generator::FakeResetPasswordCodeGenerator,
-            token_generator::FakeTokenGenerator,
+            secret_generator::FakeSecretGenerator, token_generator::FakeTokenGenerator,
         },
     };
     use std::{cell::RefCell, sync::Arc};
@@ -284,6 +382,9 @@ mod implementations {
         pull_tokens: Arc<FakePullTokenGenerator>,
         issue_trackers: Arc<FakeIssueTrackerClient>,
         reset_password_codes: Arc<FakeResetPasswordCodeGenerator>,
+        secrets: Arc<FakeSecretGenerator>,
+        assistant_access_tokens: Arc<FakeAssistantAccessTokens>,
+        assistant_metadata_documents: Arc<FakeAssistantMetadataDocuments>,
     }
 
     impl Scenario {
@@ -293,6 +394,9 @@ mod implementations {
                 pull_tokens: Arc::default(),
                 issue_trackers: Arc::default(),
                 reset_password_codes: Arc::default(),
+                secrets: Arc::default(),
+                assistant_access_tokens: Arc::default(),
+                assistant_metadata_documents: Arc::default(),
             }
         }
     }
@@ -331,6 +435,30 @@ mod implementations {
         };
     }
 
+    gateway!(
+        assistant_gateway,
+        AssistantGateway,
+        InMemoryAssistantGateway,
+        SqlxAssistantGateway
+    );
+    gateway!(
+        assistant_authorization_request_gateway,
+        AssistantAuthorizationRequestGateway,
+        InMemoryAssistantAuthorizationRequestGateway,
+        SqlxAssistantAuthorizationRequestGateway
+    );
+    gateway!(
+        assistant_authorization_code_gateway,
+        AssistantAuthorizationCodeGateway,
+        InMemoryAssistantAuthorizationCodeGateway,
+        SqlxAssistantAuthorizationCodeGateway
+    );
+    gateway!(
+        assistant_connection_gateway,
+        AssistantConnectionGateway,
+        InMemoryAssistantConnectionGateway,
+        SqlxAssistantConnectionGateway
+    );
     gateway!(
         domain_entity_gateway,
         DomainEntityGateway,
@@ -429,5 +557,25 @@ mod implementations {
 
     pub(super) fn token_generator() -> Arc<FakeTokenGenerator> {
         Arc::new(FakeTokenGenerator)
+    }
+
+    pub(super) fn assistant_access_tokens() -> Arc<FakeAssistantAccessTokens> {
+        current_scenario().assistant_access_tokens
+    }
+
+    pub(super) fn assistant_metadata_documents() -> Arc<FakeAssistantMetadataDocuments> {
+        current_scenario().assistant_metadata_documents
+    }
+
+    pub(crate) fn fake_assistant_metadata_documents() -> Arc<FakeAssistantMetadataDocuments> {
+        current_scenario().assistant_metadata_documents
+    }
+
+    pub(super) fn authorization_server() -> Arc<FakeAuthorizationServer> {
+        Arc::new(FakeAuthorizationServer)
+    }
+
+    pub(super) fn secret_generator() -> Arc<FakeSecretGenerator> {
+        current_scenario().secrets
     }
 }

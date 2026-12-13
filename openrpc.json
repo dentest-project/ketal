@@ -2,7 +2,7 @@
   "openrpc": "1.3.2",
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
-    "version": "0.12.1"
+    "version": "0.17.0"
   },
   "methods": [
     {
@@ -254,6 +254,49 @@
         {
           "code": 20007,
           "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ApproveAssistantAuthorizationRequest",
+      "summary": "Let an assistant act on behalf of the authenticated user.",
+      "description": "The user must be authenticated. The assistant receives an authorization code, valid for 5 minutes, through the returned redirect URI.",
+      "params": [
+        {
+          "name": "requestId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "redirection",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantRedirectionOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20079,
+          "message": "AssistantAuthorizationRequestNotFound"
+        },
+        {
+          "code": 20080,
+          "message": "AssistantAuthorizationRequestExpired"
         },
         {
           "code": 20002,
@@ -1294,7 +1337,7 @@
     {
       "name": "CreateStep",
       "summary": "Create a step.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The parts form the sentence of the step, in the given order, and the tags must belong to the project.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The parts form the sentence of the step, in the given order, and the tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate.",
       "params": [
         {
           "name": "projectId",
@@ -1381,6 +1424,10 @@
         {
           "code": 20034,
           "message": "ProjectArchived"
+        },
+        {
+          "code": 20090,
+          "message": "FakeDataWithoutKind"
         },
         {
           "code": 20018,
@@ -1799,6 +1846,49 @@
       ]
     },
     {
+      "name": "DenyAssistantAuthorizationRequest",
+      "summary": "Refuse to let an assistant act on behalf of the authenticated user.",
+      "description": "The user must be authenticated. The assistant learns of the refusal through the returned redirect URI.",
+      "params": [
+        {
+          "name": "requestId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "redirection",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantRedirectionOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20079,
+          "message": "AssistantAuthorizationRequestNotFound"
+        },
+        {
+          "code": 20080,
+          "message": "AssistantAuthorizationRequestExpired"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "DescribeFeature",
       "summary": "Describe a feature.",
       "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
@@ -1846,6 +1936,45 @@
         {
           "code": 20049,
           "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DisconnectAssistant",
+      "summary": "Disconnect an assistant from the authenticated user.",
+      "description": "The user must be authenticated and connected to the assistant. The assistant can no longer act on the user's behalf.",
+      "params": [
+        {
+          "name": "connectionId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20088,
+          "message": "AssistantConnectionNotFound"
         },
         {
           "code": 20002,
@@ -1913,6 +2042,102 @@
         {
           "code": 20062,
           "message": "BackgroundCannotBeDuplicated"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ExchangeAssistantAuthorizationCode",
+      "summary": "Exchange an authorization code for an assistant's tokens.",
+      "description": "The code can be used once, by the assistant it was issued to, with the same redirect URI and the verifier of its code challenge. The assistant is then connected to the user. The access token lasts one hour and the refresh token 30 days.",
+      "params": [
+        {
+          "name": "code",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "codeVerifier",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 128
+          }
+        },
+        {
+          "name": "redirectUri",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "clientId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "resource",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Must be the MCP server URL when given."
+          }
+        }
+      ],
+      "result": {
+        "name": "tokens",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantTokensOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20081,
+          "message": "AuthorizationCodeNotFound"
+        },
+        {
+          "code": 20082,
+          "message": "AuthorizationCodeExpired"
+        },
+        {
+          "code": 20083,
+          "message": "GrantIssuedToAnotherAssistant"
+        },
+        {
+          "code": 20084,
+          "message": "RedirectUriMismatch"
+        },
+        {
+          "code": 20085,
+          "message": "CodeVerifierMismatch"
+        },
+        {
+          "code": 20078,
+          "message": "UnsupportedResource"
+        },
+        {
+          "code": 20005,
+          "message": "TokenGeneratorError"
         },
         {
           "code": 20002,
@@ -2330,6 +2555,32 @@
         {
           "code": 20054,
           "message": "IssueAlreadyLinked"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListMyAssistants",
+      "summary": "List the assistants connected to the authenticated user.",
+      "description": "The user must be authenticated.",
+      "params": [],
+      "result": {
+        "name": "assistants",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantConnectionListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
         },
         {
           "code": 20002,
@@ -3315,6 +3566,76 @@
       ]
     },
     {
+      "name": "RefreshAssistantTokens",
+      "summary": "Renew an assistant's tokens.",
+      "description": "The refresh token must belong to the assistant. It is replaced by the returned one, which lasts 30 days.",
+      "params": [
+        {
+          "name": "refreshToken",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        {
+          "name": "clientId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "resource",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Must be the MCP server URL when given."
+          }
+        }
+      ],
+      "result": {
+        "name": "tokens",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantTokensOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20086,
+          "message": "RefreshTokenNotFound"
+        },
+        {
+          "code": 20087,
+          "message": "RefreshTokenExpired"
+        },
+        {
+          "code": 20083,
+          "message": "GrantIssuedToAnotherAssistant"
+        },
+        {
+          "code": 20078,
+          "message": "UnsupportedResource"
+        },
+        {
+          "code": 20005,
+          "message": "TokenGeneratorError"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "RegenerateMyPullToken",
       "summary": "Regenerate my pull token for a project.",
       "description": "The authenticated user must be a member of the project with the pull permission. The previous token stops working.",
@@ -3410,6 +3731,69 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RegisterAssistant",
+      "summary": "Register an assistant that will ask to act on behalf of users.",
+      "description": "Redirect URIs must use https, or http on a loopback host, and have no fragment.",
+      "params": [
+        {
+          "name": "clientName",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Leading and trailing whitespace is removed before validation."
+          }
+        },
+        {
+          "name": "redirectUris",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        },
+        {
+          "name": "tokenEndpointAuthMethod",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Must be none when given."
+          }
+        }
+      ],
+      "result": {
+        "name": "assistant",
+        "schema": {
+          "$ref": "#/components/schemas/RegisteredAssistantOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20074,
+          "message": "InvalidRedirectUri"
+        },
+        {
+          "code": 20089,
+          "message": "UnsupportedAssistantAuthentication"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
         },
         {
           "code": 20009,
@@ -4160,6 +4544,126 @@
       ]
     },
     {
+      "name": "RequestAssistantAuthorization",
+      "summary": "Ask a user to let an assistant act on their behalf.",
+      "description": "An assistant identified by an https URL is described by the metadata document published at that URL. When no scope is requested, both read and write are requested. The request awaits the user's approval for 10 minutes.",
+      "params": [
+        {
+          "name": "clientId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "redirectUri",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        {
+          "name": "responseType",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Must be code."
+          }
+        },
+        {
+          "name": "codeChallenge",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 128
+          }
+        },
+        {
+          "name": "codeChallengeMethod",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Must be S256."
+          }
+        },
+        {
+          "name": "scope",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Space separated scopes among read and write."
+          }
+        },
+        {
+          "name": "state",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        {
+          "name": "resource",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Must be the MCP server URL when given."
+          }
+        }
+      ],
+      "result": {
+        "name": "request",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantAuthorizationRequestOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20072,
+          "message": "AssistantNotFound"
+        },
+        {
+          "code": 20073,
+          "message": "InvalidAssistantMetadata"
+        },
+        {
+          "code": 20074,
+          "message": "InvalidRedirectUri"
+        },
+        {
+          "code": 20075,
+          "message": "UnsupportedResponseType"
+        },
+        {
+          "code": 20076,
+          "message": "CodeChallengeRequired"
+        },
+        {
+          "code": 20078,
+          "message": "UnsupportedResource"
+        },
+        {
+          "code": 20077,
+          "message": "UnsupportedScope"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "RequestPasswordReset",
       "summary": "Request a password reset code for an existing user.",
       "params": [
@@ -4445,7 +4949,7 @@
     {
       "name": "RewriteStep",
       "summary": "Rewrite a step.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the step. The parts, tags and table template of the step are replaced; its type and extra parameter type stay. A part keeps its identifier when it is sent with it, and a part that a scenario uses as a parameter cannot be removed. The tags must belong to the project.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the step. The parts, tags and table template of the step are replaced; its type and extra parameter type stay. A part keeps its identifier when it is sent with it, and a part that a scenario uses as a parameter cannot be removed. The tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate.",
       "params": [
         {
           "name": "stepId",
@@ -4508,6 +5012,10 @@
         {
           "code": 20034,
           "message": "ProjectArchived"
+        },
+        {
+          "code": 20090,
+          "message": "FakeDataWithoutKind"
         },
         {
           "code": 20018,
@@ -4610,6 +5118,49 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ShowAssistantAuthorizationRequest",
+      "summary": "Show an assistant authorization request.",
+      "description": "The user must be authenticated.",
+      "params": [
+        {
+          "name": "requestId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "request",
+        "schema": {
+          "$ref": "#/components/schemas/AssistantAuthorizationRequestOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20079,
+          "message": "AssistantAuthorizationRequestNotFound"
+        },
+        {
+          "code": 20080,
+          "message": "AssistantAuthorizationRequestExpired"
         },
         {
           "code": 20002,
@@ -5717,6 +6268,126 @@
   ],
   "components": {
     "schemas": {
+      "AssistantAuthorizationRequestOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "assistantId",
+          "assistantName",
+          "redirectHost",
+          "scopes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assistantId": {
+            "type": "string"
+          },
+          "assistantName": {
+            "type": "string"
+          },
+          "redirectHost": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          }
+        }
+      },
+      "AssistantConnectionListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AssistantConnectionOutput"
+        }
+      },
+      "AssistantConnectionOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "assistantId",
+          "assistantName",
+          "scopes",
+          "connectedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assistantId": {
+            "type": "string"
+          },
+          "assistantName": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssistantRedirectionOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "redirectUri"
+        ],
+        "properties": {
+          "redirectUri": {
+            "type": "string"
+          }
+        }
+      },
+      "AssistantTokensOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "refreshToken",
+          "scope"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      },
       "AssociationSummaryOutput": {
         "type": "object",
         "additionalProperties": false,
@@ -7284,6 +7955,29 @@
         "properties": {
           "path": {
             "type": "string"
+          }
+        }
+      },
+      "RegisteredAssistantOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clientId",
+          "clientName",
+          "redirectUris"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "redirectUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -2,6 +2,10 @@
 
 use crate::business::{
     entities::{
+        assistant::Assistant,
+        assistant_authorization_code::AssistantAuthorizationCode,
+        assistant_authorization_request::AssistantAuthorizationRequest,
+        assistant_connection::AssistantConnection,
         domain_entity::domain_entity_gateway::in_memory_domain_entity_gateway::DomainEntityRecord,
         domain_fixture::domain_fixture_gateway::in_memory_domain_fixture_gateway::DomainFixtureRecord,
         feature::{FeatureEvent, feature_gateway::in_memory_feature_gateway::FeatureRecord},
@@ -46,6 +50,10 @@ impl<K: Clone + Ord, V: Clone> Table<K, V> {
 #[derive(Default)]
 pub(crate) struct InMemoryDatabase {
     pub(crate) users: Table<Uuid, User>,
+    pub(crate) assistants: Table<String, Assistant>,
+    pub(crate) assistant_authorization_requests: Table<Uuid, AssistantAuthorizationRequest>,
+    pub(crate) assistant_authorization_codes: Table<Uuid, AssistantAuthorizationCode>,
+    pub(crate) assistant_connections: Table<Uuid, AssistantConnection>,
     pub(crate) organizations: Table<Uuid, Organization>,
     pub(crate) organization_users: Table<(Uuid, Uuid), OrganizationUserRecord>,
     pub(crate) organization_issue_trackers: Table<Uuid, OrganizationIssueTrackerRecord>,

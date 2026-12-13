@@ -1,6 +1,8 @@
 mod accounts;
 mod actors;
 mod answers;
+mod assistant_authorizations;
+mod assistants;
 mod domain_model;
 mod features;
 mod folders;

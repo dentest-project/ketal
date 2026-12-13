@@ -1,5 +1,6 @@
 mod answer;
 mod arguments;
+mod assistant;
 mod background;
 mod domain_model;
 mod follower;

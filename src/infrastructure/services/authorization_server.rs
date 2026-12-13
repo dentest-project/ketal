@@ -1,0 +1,3 @@
+mod configured_authorization_server;
+
+pub use configured_authorization_server::ConfiguredAuthorizationServer;

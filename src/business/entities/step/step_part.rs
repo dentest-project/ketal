@@ -13,6 +13,10 @@ pub struct StepPart {
 }
 
 impl StepPart {
+    pub(in crate::business::entities) fn lacks_kind_of_fake_data(&self) -> bool {
+        self.strategy == Some(StepPartStrategy::FakeData) && self.fake_data_type.is_none()
+    }
+
     pub(in crate::business::entities) fn default_content(
         &self,
         fake_data: &dyn FakeDataGenerator,

@@ -1,6 +1,7 @@
 Feature: Rewrite a step
   People allowed to write in a project rewrite its steps: their words, parameters, tags and
-  table template. A parameter that a scenario uses cannot be removed.
+  table template. A parameter that a scenario uses cannot be removed, and fake data always says
+  which kind of data to generate.
 
   Background:
     Given these people are registered:
@@ -36,6 +37,24 @@ Feature: Rewrite a step
     Then the answer contains:
       | extra param template' header   | line, role         |
       | extra param template' strategy | row index, choices |
+
+  Scenario: A table template column made of fake data needs a kind of data
+    Given the project "Rocket" has the given step "these people exist" with the table template "name ~ full name"
+    And I am signed in as Alice
+    When I want to rewrite a step with:
+      | step           | these people exist |
+      | sentence       | these people exist |
+      | table template | name ~             |
+      | tags           | nothing            |
+    Then it fails because the fake data is without a kind
+
+  Scenario: A parameter made of fake data needs a kind of data
+    Given I am signed in as Alice
+    When I want to rewrite a step with:
+      | step     | I am signed in as {username}   |
+      | sentence | I am signed in as {username ~} |
+      | tags     | nothing                        |
+    Then it fails because the fake data is without a kind
 
   Scenario: A parameter used in a scenario keeps its place
     Given "root of Rocket" contains the feature "Sign up"

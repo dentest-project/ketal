@@ -1,3 +1,4 @@
+use super::assistant::Assistant;
 use jsonrpc_usecase::{__private::UseCaseRegistration, JsonRpcService, RequestHeaders};
 use serde_json::{Map, Value, json};
 
@@ -8,7 +9,7 @@ const ACCESS_DENIED: i64 = -32001;
 #[derive(Debug)]
 pub(crate) struct UseCaseCall {
     use_case: String,
-    arguments: Option<Value>,
+    arguments: Option<Map<String, Value>>,
     actor: Option<String>,
     outcome: Option<Outcome>,
 }
@@ -21,6 +22,31 @@ enum Outcome {
         message: String,
         data: Value,
     },
+}
+
+impl Outcome {
+    fn of(response: &Value) -> Result<Self, String> {
+        match (response.get("result"), response.get("error")) {
+            (Some(answer), None) => Ok(Self::Answer(answer.clone())),
+            (None, Some(error)) => Ok(Self::failed(error)),
+            _ => Err(format!("Unexpected response: {response}")),
+        }
+    }
+
+    fn failed(error: &Value) -> Self {
+        Self::Failure {
+            code: error
+                .get("code")
+                .and_then(Value::as_i64)
+                .unwrap_or_default(),
+            message: error
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            data: error.get("data").cloned().unwrap_or(Value::Null),
+        }
+    }
 }
 
 impl UseCaseCall {
@@ -48,7 +74,7 @@ impl UseCaseCall {
     }
 
     pub(crate) fn with_arguments(mut self, arguments: Map<String, Value>) -> Self {
-        self.arguments = Some(Value::Object(arguments));
+        self.arguments = Some(arguments);
         self
     }
 
@@ -60,7 +86,7 @@ impl UseCaseCall {
     pub(crate) async fn call(mut self, service: &JsonRpcService) -> Result<Self, String> {
         let mut request = json!({ "jsonrpc": "2.0", "id": 1, "method": self.use_case });
         if let (Some(arguments), Some(request)) = (&self.arguments, request.as_object_mut()) {
-            request.insert("params".to_owned(), arguments.clone());
+            request.insert("params".to_owned(), Value::Object(arguments.clone()));
         }
         let headers = RequestHeaders::new(
             self.actor
@@ -72,22 +98,48 @@ impl UseCaseCall {
             .await
             .ok_or("The use case did not answer")?;
 
-        self.outcome = Some(match (response.get("result"), response.get("error")) {
-            (Some(answer), None) => Outcome::Answer(answer.clone()),
-            (None, Some(error)) => Outcome::Failure {
-                code: error
-                    .get("code")
-                    .and_then(Value::as_i64)
-                    .unwrap_or_default(),
-                message: error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned(),
-                data: error.get("data").cloned().unwrap_or(Value::Null),
-            },
-            _ => return Err(format!("Unexpected response: {response}")),
+        self.outcome = Some(Outcome::of(&response)?);
+
+        Ok(self)
+    }
+
+    pub(crate) async fn ask(mut self, assistant: &mut Assistant) -> Result<Self, String> {
+        let result = assistant
+            .use_tool(
+                self.actor.as_deref(),
+                &self.use_case,
+                self.arguments.clone().unwrap_or_default(),
+            )
+            .await?;
+        let told = result
+            .content
+            .first()
+            .and_then(|content| content.as_text())
+            .ok_or_else(|| format!("{} told nothing to the assistant", self.use_case))?;
+        let told: Value = serde_json::from_str(&told.text).map_err(|error| {
+            format!(
+                "{} told the assistant {}: {error}",
+                self.use_case, told.text
+            )
+        })?;
+
+        self.outcome = Some(if result.is_error == Some(true) {
+            Outcome::failed(&told)
+        } else {
+            Outcome::Answer(told)
         });
+
+        Ok(self)
+    }
+
+    pub(crate) async fn attempt(self, assistant: &mut Assistant) -> Result<Self, String> {
+        assistant
+            .try_tool(
+                self.actor.as_deref(),
+                &self.use_case,
+                self.arguments.clone().unwrap_or_default(),
+            )
+            .await?;
 
         Ok(self)
     }

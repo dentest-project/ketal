@@ -9,7 +9,11 @@ use crate::{
 };
 use std::sync::Arc;
 
-const TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES: [&str; 29] = [
+const TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES: [&str; 33] = [
+    "assistant_connection",
+    "assistant_authorization_code",
+    "assistant_authorization_request",
+    "assistant",
     "feature_event",
     "issue",
     "inline_step_param",

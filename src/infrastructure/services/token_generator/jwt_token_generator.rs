@@ -53,7 +53,7 @@ struct JwtClaims<'a> {
     username: &'a str,
 }
 
-fn encoding_key_from_private_key(
+pub(crate) fn encoding_key_from_private_key(
     private_key: &[u8],
     passphrase: &[u8],
 ) -> Result<EncodingKey, TokenGeneratorError> {

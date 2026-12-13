@@ -1,3 +1,8 @@
+pub mod assistant;
+pub mod assistant_authorization_code;
+pub mod assistant_authorization_request;
+pub mod assistant_connection;
+pub mod assistant_scope;
 pub mod domain_entity;
 pub mod domain_fixture;
 pub mod feature;

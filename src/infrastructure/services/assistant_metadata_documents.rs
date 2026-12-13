@@ -1,0 +1,3 @@
+mod http_assistant_metadata_documents;
+
+pub use http_assistant_metadata_documents::HttpAssistantMetadataDocuments;

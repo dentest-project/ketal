@@ -69,7 +69,7 @@ impl RequestContextBuilder {
     }
 }
 
-fn bearer_token(headers: &RequestHeaders) -> Option<&str> {
+pub(super) fn bearer_token(headers: &RequestHeaders) -> Option<&str> {
     let authorization = headers.get("authorization")?;
     let mut parts = authorization.split_whitespace();
     let scheme = parts.next()?;

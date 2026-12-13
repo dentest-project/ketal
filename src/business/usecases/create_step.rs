@@ -24,8 +24,8 @@ use crate::{
             user::User,
         },
         error::{
-            GatewayError, ProjectArchivedError, ProjectNotFoundError, TagNotFoundError,
-            UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
+            FakeDataWithoutKindError, GatewayError, ProjectArchivedError, ProjectNotFoundError,
+            TagNotFoundError, UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
         },
         usecases::{inputs::StepPartInput, outputs::step::StepOutput},
     },
@@ -48,6 +48,7 @@ pub struct CreateStep {
 
 use_case_error! {
     pub enum CreateStepError {
+        FakeDataWithoutKind(FakeDataWithoutKindError),
         ProjectArchived(ProjectArchivedError),
         UserNotAllowedToWriteInProject(UserNotAllowedToWriteInProjectError),
         TagNotFound(TagNotFoundError),
@@ -125,6 +126,7 @@ impl CreateStep {
             )
             .with_tags(tags)
             .build();
+        step.ensure_fake_data_has_a_kind()?;
         self.step_gateway.save(&step).await?;
 
         Ok((&step).into())

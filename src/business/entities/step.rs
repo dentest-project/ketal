@@ -18,7 +18,7 @@ use super::{
     tag::Tag,
 };
 use crate::business::{
-    error::{StepNotFoundError, StepPartUsedInScenariosError},
+    error::{FakeDataWithoutKindError, StepNotFoundError, StepPartUsedInScenariosError},
     services::FakeDataGenerator,
 };
 use serde::{Deserialize, Serialize};
@@ -109,6 +109,20 @@ impl Step {
         self.parts = parts;
         self.tags = tags;
         self.extra_param_template = extra_param_template;
+
+        Ok(())
+    }
+
+    pub(crate) fn ensure_fake_data_has_a_kind(&self) -> Result<(), FakeDataWithoutKindError> {
+        let part_lacks_kind = self.parts.iter().any(StepPart::lacks_kind_of_fake_data);
+        let column_lacks_kind = self
+            .extra_param_template
+            .iter()
+            .flatten()
+            .any(StepTableColumn::lacks_kind_of_fake_data);
+        if part_lacks_kind || column_lacks_kind {
+            return Err(FakeDataWithoutKindError);
+        }
 
         Ok(())
     }

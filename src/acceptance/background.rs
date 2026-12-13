@@ -8,6 +8,20 @@ use crate::{
     business::{
         EntityBuilder, OwnedEntityBuilder, RelationshipBuilder,
         entities::{
+            assistant::{Assistant, AssistantBuilder, assistant_gateway::AssistantGateway},
+            assistant_authorization_code::{
+                AssistantAuthorizationCodeBuilder,
+                assistant_authorization_code_gateway::AssistantAuthorizationCodeGateway,
+            },
+            assistant_authorization_request::{
+                AssistantAuthorizationRequestBuilder,
+                assistant_authorization_request_gateway::AssistantAuthorizationRequestGateway,
+            },
+            assistant_connection::{
+                AssistantConnectionBuilder,
+                assistant_connection_gateway::AssistantConnectionGateway,
+            },
+            assistant_scope::AssistantScope,
             domain_entity::{
                 DomainEntity, DomainEntityBuilder, domain_entity_gateway::DomainEntityGateway,
             },
@@ -33,7 +47,10 @@ use crate::{
             user::{User, UserBuilder, user_gateway::UserGateway},
         },
         error::{GatewayError, UnexpectedError},
-        services::password_encoder::FakePasswordEncoder,
+        services::{
+            assistant_metadata_documents::FakeAssistantMetadataDocuments,
+            password_encoder::FakePasswordEncoder,
+        },
         usecases::{
             inputs::{
                 AssociationValueInput, DomainAssociationInput, DomainPropertyInput,
@@ -47,6 +64,7 @@ use crate::{
 };
 use serde::de::DeserializeOwned;
 use std::{fmt::Debug, future::Future, sync::Arc};
+use uuid::Uuid;
 
 #[derive(Clone)]
 pub(crate) struct Gateways {
@@ -62,6 +80,11 @@ pub(crate) struct Gateways {
     steps: Arc<dyn StepGateway>,
     domain_entities: Arc<dyn DomainEntityGateway>,
     domain_fixtures: Arc<dyn DomainFixtureGateway>,
+    assistants: Arc<dyn AssistantGateway>,
+    assistant_authorization_requests: Arc<dyn AssistantAuthorizationRequestGateway>,
+    assistant_authorization_codes: Arc<dyn AssistantAuthorizationCodeGateway>,
+    assistant_connections: Arc<dyn AssistantConnectionGateway>,
+    assistant_metadata_documents: Arc<FakeAssistantMetadataDocuments>,
 }
 
 impl Gateways {
@@ -79,6 +102,11 @@ impl Gateways {
             steps: wiring::step_gateway(),
             domain_entities: wiring::domain_entity_gateway(),
             domain_fixtures: wiring::domain_fixture_gateway(),
+            assistants: wiring::assistant_gateway(),
+            assistant_authorization_requests: wiring::assistant_authorization_request_gateway(),
+            assistant_authorization_codes: wiring::assistant_authorization_code_gateway(),
+            assistant_connections: wiring::assistant_connection_gateway(),
+            assistant_metadata_documents: wiring::fake_assistant_metadata_documents(),
         }
     }
 }
@@ -535,6 +563,155 @@ impl<'a> Background<'a> {
             .await?
             .ok_or("The folder belongs to no project")?;
         self.member_of(&project).await
+    }
+
+    pub(crate) async fn register_assistant(
+        &mut self,
+        name: &str,
+        redirect_uri: &str,
+    ) -> Result<(), String> {
+        let assistant = AssistantBuilder::init()
+            .with_name(name.to_owned())
+            .with_redirect_uris(vec![redirect_uri.to_owned()])
+            .build();
+        stored(self.gateways.assistants.save(&assistant)).await?;
+        let identifier = Uuid::parse_str(assistant.id()).map_err(failed)?;
+        self.names.remember(name, identifier);
+
+        Ok(())
+    }
+
+    pub(crate) fn publish_assistant_metadata(
+        &mut self,
+        name: &str,
+        address: &str,
+        redirect_uri: &str,
+    ) {
+        let assistant = AssistantBuilder::init()
+            .identified_by(address.to_owned())
+            .with_name(name.to_owned())
+            .with_redirect_uris(vec![redirect_uri.to_owned()])
+            .build();
+
+        self.gateways
+            .assistant_metadata_documents
+            .publish(address, assistant);
+    }
+
+    pub(crate) async fn request_assistant_authorization(
+        &mut self,
+        assistant: &str,
+        minutes_ago: u64,
+        scopes: &str,
+        request: &str,
+        state: &str,
+        code_challenge: &str,
+    ) -> Result<(), String> {
+        let mut authorization_request = self
+            .authorization_request_of(assistant, scopes)
+            .await?
+            .with_state(Some(state.to_owned()))
+            .with_code_challenge(code_challenge.to_owned())
+            .build();
+        authorization_request.requested_minutes_ago(minutes_ago);
+        stored(
+            self.gateways
+                .assistant_authorization_requests
+                .save(&authorization_request),
+        )
+        .await?;
+        self.names.remember(request, authorization_request.id());
+
+        Ok(())
+    }
+
+    pub(crate) async fn approve_assistant_authorization(
+        &mut self,
+        username: &str,
+        request: &str,
+        minutes_ago: u64,
+        code: &str,
+    ) -> Result<(), String> {
+        let user = self.user(username).await?;
+        let request = stored(
+            self.gateways
+                .assistant_authorization_requests
+                .find_one_by_id(self.names.identifier_of(request)?),
+        )
+        .await?
+        .ok_or_else(|| format!("The request {request} does not exist"))?;
+        let mut authorization_code = AssistantAuthorizationCodeBuilder::between(&request, &user)
+            .with_code(code)
+            .build();
+        authorization_code.issued_minutes_ago(minutes_ago);
+        stored(
+            self.gateways
+                .assistant_authorization_codes
+                .save(&authorization_code),
+        )
+        .await?;
+
+        stored(
+            self.gateways
+                .assistant_authorization_requests
+                .delete(&request),
+        )
+        .await
+    }
+
+    pub(crate) async fn connect_assistant(
+        &mut self,
+        username: &str,
+        assistant: &str,
+        scopes: &str,
+        refresh_token: &str,
+        expired_minutes_ago: Option<u64>,
+    ) -> Result<(), String> {
+        let user = self.user(username).await?;
+        let request = self
+            .authorization_request_of(assistant, scopes)
+            .await?
+            .build();
+        let authorization_code =
+            AssistantAuthorizationCodeBuilder::between(&request, &user).build();
+        let mut connection = AssistantConnectionBuilder::within(&authorization_code).build();
+        connection.renew_refresh_token(refresh_token);
+        if let Some(minutes) = expired_minutes_ago {
+            connection.refreshable_until_minutes_ago(minutes);
+        }
+        stored(self.gateways.assistant_connections.save(&connection)).await?;
+        self.names
+            .remember(&format!("{username}'s {assistant}"), connection.id());
+
+        Ok(())
+    }
+
+    async fn authorization_request_of(
+        &self,
+        assistant: &str,
+        scopes: &str,
+    ) -> Result<AssistantAuthorizationRequestBuilder, String> {
+        let assistant = self.assistant(assistant).await?;
+        let scopes =
+            AssistantScope::requested_in(Some(&scopes.replace(" and ", " "))).map_err(failed)?;
+
+        Ok(AssistantAuthorizationRequestBuilder::within(&assistant)
+            .redirecting_to(
+                assistant
+                    .redirect_uris()
+                    .first()
+                    .cloned()
+                    .unwrap_or_default(),
+            )
+            .with_scopes(scopes))
+    }
+
+    async fn assistant(&self, name: &str) -> Result<Assistant, String> {
+        let identifier = self.names.identifier_of(name)?.to_string();
+
+        stored(self.gateways.assistants.find_one_by_id(&identifier))
+            .await?
+            .ok_or_else(|| format!("The assistant {name} does not exist"))
     }
 
     async fn member_of(&self, project: &Project) -> Result<User, String> {
