@@ -81,5 +81,6 @@ pub trait FeatureGateway: Send + Sync {
     fn find_using_step<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, Vec<Feature>>;
     fn save<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, ()>;
     fn record<'a>(&'a self, event: &'a FeatureEvent) -> GatewayFuture<'a, ()>;
+    fn find_history_of<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, Vec<FeatureEvent>>;
     fn delete<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, ()>;
 }

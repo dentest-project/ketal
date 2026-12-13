@@ -1,5 +1,7 @@
 mod example_output;
 mod feature_detailed_output;
+mod feature_history_entry_output;
+mod feature_history_output;
 mod feature_issue_output;
 mod feature_summary_output;
 mod pulled_feature_output;
@@ -9,6 +11,8 @@ mod step_parameter_output;
 
 pub use example_output::ExampleOutput;
 pub use feature_detailed_output::FeatureDetailedOutput;
+pub use feature_history_entry_output::FeatureHistoryEntryOutput;
+pub use feature_history_output::FeatureHistoryOutput;
 pub use feature_issue_output::FeatureIssueOutput;
 pub use feature_summary_output::FeatureSummaryOutput;
 pub use pulled_feature_output::PulledFeatureOutput;

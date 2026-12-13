@@ -87,6 +87,7 @@ pub mod search_organization_members;
 pub mod search_users;
 pub mod show_assistant_authorization_request;
 pub mod show_feature;
+pub mod show_feature_history;
 pub mod show_fixture;
 pub mod show_folder;
 pub mod show_organization;

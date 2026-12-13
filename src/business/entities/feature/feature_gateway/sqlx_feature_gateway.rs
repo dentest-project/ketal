@@ -290,6 +290,15 @@ impl FeatureGateway for SqlxFeatureGateway {
         })
     }
 
+    fn find_history_of<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, Vec<FeatureEvent>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+
+            find_events(&mut connection, &[feature.id]).await
+        })
+    }
+
     fn delete<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, ()> {
         Box::pin(async move {
             let connection = current_connection()?;

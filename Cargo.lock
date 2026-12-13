@@ -2195,7 +2195,7 @@ dependencies = [
 
 [[package]]
 name = "ketal"
-version = "0.17.1"
+version = "0.18.0"
 dependencies = [
  "argon2",
  "aws-config",

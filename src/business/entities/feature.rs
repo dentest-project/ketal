@@ -2,6 +2,7 @@ pub mod events;
 pub mod feature_builder;
 pub mod feature_event;
 pub mod feature_event_builder;
+pub mod feature_event_presenter;
 pub mod feature_event_processor;
 pub mod feature_gateway;
 pub mod feature_issue;

@@ -275,6 +275,18 @@ impl FeatureGateway for InMemoryFeatureGateway {
         })
     }
 
+    fn find_history_of<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, Vec<FeatureEvent>> {
+        Box::pin(async move {
+            Ok(self
+                .database
+                .feature_events
+                .rows()?
+                .into_values()
+                .filter(|event| event.feature_id == feature.id)
+                .collect())
+        })
+    }
+
     fn delete<'a>(&'a self, feature: &'a Feature) -> GatewayFuture<'a, ()> {
         Box::pin(async move {
             delete_feature_records(&self.database, &[feature.id])?;

@@ -2,7 +2,7 @@
   "openrpc": "1.3.2",
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
-    "version": "0.17.1"
+    "version": "0.18.0"
   },
   "methods": [
     {
@@ -5212,6 +5212,45 @@
       ]
     },
     {
+      "name": "ShowFeatureHistory",
+      "summary": "Show the history of a feature.",
+      "description": "Lists every change made to the feature, oldest first: the event, what it changed, when it happened and who made it. The author is null for a change carried over from the former Dentest or made by someone whose account is closed. Anyone may read the history of a feature of a public project. Otherwise the authenticated user must be allowed to read the project.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureHistoryOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "ShowFixture",
       "summary": "Show a fixture.",
       "description": "Anyone may read a fixture of a public project. Otherwise the authenticated user must be allowed to read its project.",
@@ -6921,6 +6960,51 @@
               "$ref": "#/components/schemas/ScenarioOutput"
             }
           }
+        }
+      },
+      "FeatureHistoryEntryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "event",
+          "details",
+          "happenedAt",
+          "author"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event": {
+            "type": "string",
+            "description": "The editing action that made the change, named like the use case, such as RenameFeature."
+          },
+          "details": {
+            "type": "object",
+            "description": "What the change was, as recorded with the event."
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "FeatureHistoryOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeatureHistoryEntryOutput"
         }
       },
       "FeatureIssueOutput": {
