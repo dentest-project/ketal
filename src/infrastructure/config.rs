@@ -8,7 +8,7 @@ const JWT_SECRET_KEY: &str = "JWT_SECRET_KEY";
 const JWT_PUBLIC_KEY: &str = "JWT_PUBLIC_KEY";
 const JWT_PASSPHRASE: &str = "JWT_PASSPHRASE";
 const MCP_ALLOWED_HOSTS: &str = "MCP_ALLOWED_HOSTS";
-const KETAL_PUBLIC_URL: &str = "KETAL_PUBLIC_URL";
+const MCP_PUBLIC_URL: &str = "MCP_PUBLIC_URL";
 const LOOPBACK_HOSTS: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 
 pub struct JwtSecrets {
@@ -53,13 +53,13 @@ pub fn cors_allowed_origin() -> HeaderValue {
     parse_header_value(CORS_ALLOWED_ORIGIN, &allowed_origin())
 }
 
-pub fn public_url() -> String {
+pub fn mcp_public_url() -> String {
     let _ = dotenvy::dotenv();
 
-    match env::var(KETAL_PUBLIC_URL) {
+    match env::var(MCP_PUBLIC_URL) {
         Ok(url) => url.trim_end_matches('/').to_owned(),
-        Err(env::VarError::NotPresent) => format!("http://localhost:{}", configured_port()),
-        Err(error) => panic!("{KETAL_PUBLIC_URL} must be valid Unicode: {error}"),
+        Err(env::VarError::NotPresent) => allowed_origin().trim_end_matches('/').to_owned(),
+        Err(error) => panic!("{MCP_PUBLIC_URL} must be valid Unicode: {error}"),
     }
 }
 

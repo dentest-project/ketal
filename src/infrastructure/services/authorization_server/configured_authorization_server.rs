@@ -1,4 +1,4 @@
-use crate::{business::services::AuthorizationServer, infrastructure::config::public_url};
+use crate::{business::services::AuthorizationServer, infrastructure::config::mcp_public_url};
 
 const PROTECTED_RESOURCE_PATH: &str = "/mcp";
 
@@ -9,7 +9,7 @@ pub struct ConfiguredAuthorizationServer {
 impl ConfiguredAuthorizationServer {
     pub fn new() -> Self {
         Self {
-            issuer: public_url(),
+            issuer: mcp_public_url(),
         }
     }
 }
