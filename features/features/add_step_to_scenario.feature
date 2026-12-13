@@ -64,6 +64,20 @@ Feature: Add a step to a scenario
       | scenarios' steps' params | name, role, email, line, , admin, fake email, 1 |
       | scenarios' steps' params' header row | yes |
 
+  Scenario: A table template made of fake data gives generated values to the first row
+    Given I am signed in as Alice
+    When I want to rewrite a step with:
+      | step           | these people exist              |
+      | sentence       | these people exist              |
+      | table template | email ~ email, name ~ full name |
+      | tags           | nothing                         |
+    And I want to add a step to scenario with:
+      | feature  | Sign up            |
+      | scenario | Signing up         |
+      | step     | these people exist |
+    Then the answer contains:
+      | scenarios' steps' params | email, name, fake email, fake full name |
+
   Scenario: Steps of another project cannot be used
     Given I am signed in as Alice
     When I want to add a step to scenario with:

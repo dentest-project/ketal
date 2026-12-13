@@ -18,7 +18,11 @@ pub struct StepTableColumn {
     pub strategy: StepTableColumnStrategy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        alias = "fake_data_type",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub fake_data_type: Option<FakeDataType>,
 }
 

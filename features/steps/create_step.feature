@@ -58,6 +58,18 @@ Feature: Create a step
       | parts              | extra param template' header | extra param template' strategy      |
       | these people exist | name, role, email, line      | free, choices, fake data, row index |
 
+  Scenario: A table template column made of fake data keeps its kind of data
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                    |
+      | type             | given                     |
+      | extra param type | table                     |
+      | sentence         | these people exist        |
+      | table template   | email ~ email, name ~ full name |
+      | tags             | nothing                   |
+    Then the answer contains:
+      | extra param template' fake data type | email, full name |
+
   Scenario: The tags must belong to the project
     Given I am signed in as Alice
     When I want to create a step with:
