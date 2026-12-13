@@ -2,6 +2,7 @@ use super::{
     domain_model::{DomainModel, snake_cased},
     names::Names,
     sentence::parts_of,
+    world::remember_names,
 };
 use crate::{
     business::{
@@ -11,7 +12,7 @@ use crate::{
                 DomainEntity, DomainEntityBuilder, domain_entity_gateway::DomainEntityGateway,
             },
             domain_fixture::{DomainFixtureBuilder, domain_fixture_gateway::DomainFixtureGateway},
-            feature::{FeatureBuilder, feature_gateway::FeatureGateway},
+            feature::{Feature, FeatureBuilder, FeatureEvent, feature_gateway::FeatureGateway},
             organization::{
                 Organization, OrganizationBuilder, organization_gateway::OrganizationGateway,
             },
@@ -33,8 +34,12 @@ use crate::{
         },
         error::{GatewayError, UnexpectedError},
         services::password_encoder::FakePasswordEncoder,
-        usecases::inputs::{
-            AssociationValueInput, DomainAssociationInput, DomainPropertyInput, PropertyValueInput,
+        usecases::{
+            inputs::{
+                AssociationValueInput, DomainAssociationInput, DomainPropertyInput,
+                PropertyValueInput,
+            },
+            outputs::feature::FeatureDetailedOutput,
         },
     },
     infrastructure::transaction::run_in_transaction,
@@ -230,13 +235,108 @@ impl<'a> Background<'a> {
 
     pub(crate) async fn create_feature(&mut self, folder: &str, title: &str) -> Result<(), String> {
         let folder = self.folder(folder).await?;
+        let author = self.member_of_project_of(&folder).await?;
         let feature = FeatureBuilder::within(&folder)
             .with_title(title.to_owned())
             .build();
         stored(self.gateways.features.save(&feature)).await?;
+        stored(self.gateways.features.record(&feature.creation_by(&author))).await?;
         self.names.remember(title, feature.id());
 
         Ok(())
+    }
+
+    pub(crate) async fn change_feature_status(
+        &mut self,
+        title: &str,
+        status: &str,
+    ) -> Result<(), String> {
+        match status {
+            "ready to dev" => {
+                self.record_on_feature(title, |feature, author| {
+                    feature.mark_ready_to_dev(author).map_err(failed)
+                })
+                .await
+            }
+            "live" => {
+                self.record_on_feature(title, |feature, author| {
+                    feature.mark_ready_to_dev(author).map_err(failed)
+                })
+                .await?;
+                self.record_on_feature(title, |feature, author| {
+                    feature.mark_live(author).map_err(failed)
+                })
+                .await
+            }
+            _ => Err(format!("{status} is not a feature status")),
+        }
+    }
+
+    pub(crate) async fn add_scenario(&mut self, feature: &str, title: &str) -> Result<(), String> {
+        self.record_on_feature(feature, |feature, author| {
+            Ok(feature.add_scenario(title.to_owned(), author))
+        })
+        .await
+    }
+
+    pub(crate) async fn use_step(
+        &mut self,
+        feature: &str,
+        scenario: &str,
+        sentence: &str,
+    ) -> Result<(), String> {
+        let scenario_id = self.names.identifier_of(scenario)?;
+        let step = self.step(sentence).await?;
+        self.record_on_feature(feature, |feature, author| {
+            let scenario = feature.scenario(scenario_id).map_err(failed)?;
+            Ok(feature.add_step_to_scenario(&scenario, &step, author))
+        })
+        .await
+    }
+
+    pub(crate) async fn turn_into_background(
+        &mut self,
+        feature: &str,
+        scenario: &str,
+    ) -> Result<(), String> {
+        let scenario_id = self.names.identifier_of(scenario)?;
+        self.record_on_feature(feature, |feature, author| {
+            let scenario = feature.scenario(scenario_id).map_err(failed)?;
+            feature
+                .turn_scenario_into_background(&scenario, author)
+                .map_err(failed)
+        })
+        .await
+    }
+
+    async fn record_on_feature(
+        &mut self,
+        title: &str,
+        event_of: impl FnOnce(&Feature, &User) -> Result<FeatureEvent, String>,
+    ) -> Result<(), String> {
+        let feature = self.feature(title).await?;
+        let project = stored(self.gateways.projects.find_one_by_feature(&feature))
+            .await?
+            .ok_or("The feature belongs to no project")?;
+        let author = self.member_of(&project).await?;
+        stored(self.gateways.features.record(&event_of(&feature, &author)?)).await?;
+        let feature = self.feature(title).await?;
+        stored(self.gateways.features.save(&feature)).await?;
+        let output = serde_json::to_value(FeatureDetailedOutput::from(&feature))
+            .map_err(|error| error.to_string())?;
+        remember_names(self.names, &output);
+
+        Ok(())
+    }
+
+    async fn feature(&self, title: &str) -> Result<Feature, String> {
+        stored(
+            self.gateways
+                .features
+                .find_one_by_id(self.names.identifier_of(title)?),
+        )
+        .await?
+        .ok_or_else(|| format!("The feature {title} does not exist"))
     }
 
     pub(crate) async fn create_tag(
@@ -261,6 +361,7 @@ impl<'a> Background<'a> {
         project: &str,
         kind: &str,
         sentence: &str,
+        extra_parameter: &str,
     ) -> Result<(), String> {
         let project = self.project(project).await?;
         let parts = parts_of(sentence)?
@@ -278,6 +379,7 @@ impl<'a> Background<'a> {
         let step = StepBuilder::within(&project)
             .of_type(choice(kind)?)
             .with_parts(parts)
+            .with_extra_param_type(choice(extra_parameter)?)
             .build();
         stored(self.gateways.steps.save(&step)).await?;
         self.names.remember(sentence, step.id());
@@ -415,6 +517,21 @@ impl<'a> Background<'a> {
         )
         .await?
         .ok_or_else(|| format!("The project {title} does not exist"))
+    }
+
+    async fn member_of_project_of(&self, folder: &Path) -> Result<User, String> {
+        let project = stored(self.gateways.projects.find_one_by_folder(folder))
+            .await?
+            .ok_or("The folder belongs to no project")?;
+        self.member_of(&project).await
+    }
+
+    async fn member_of(&self, project: &Project) -> Result<User, String> {
+        stored(self.gateways.project_users.find_by_project(project))
+            .await?
+            .first()
+            .map(|member| member.user().clone())
+            .ok_or_else(|| "The project has no member".to_owned())
     }
 
     async fn folder(&self, name: &str) -> Result<Path, String> {

@@ -4,7 +4,6 @@ mod sqlx;
 
 use crate::wiring::ScenarioStorage;
 use std::cell::Cell;
-use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Persistence {
@@ -46,19 +45,6 @@ impl Persistence {
             Self::InMemory => in_memory::new_scenario_storage(),
             #[cfg(feature = "sqlx-acceptance")]
             Self::Sqlx => sqlx::new_scenario_storage(),
-        }
-    }
-
-    pub(crate) async fn use_step_in_a_scenario(
-        self,
-        storage: &ScenarioStorage,
-        step_id: Uuid,
-        param_part_ids: &[Uuid],
-    ) -> Result<(), String> {
-        match self {
-            Self::InMemory => in_memory::use_step_in_a_scenario(storage, step_id, param_part_ids),
-            #[cfg(feature = "sqlx-acceptance")]
-            Self::Sqlx => sqlx::use_step_in_a_scenario(step_id, param_part_ids).await,
         }
     }
 

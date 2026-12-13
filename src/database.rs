@@ -28,6 +28,10 @@ pub(crate) fn shared_pg_pool() -> &'static PgPool {
     &SHARED_PG_POOL
 }
 
+pub(crate) async fn apply_migrations() -> Result<(), sqlx::migrate::MigrateError> {
+    sqlx::migrate!("./migrations").run(shared_pg_pool()).await
+}
+
 impl From<sqlx::Error> for GatewayError {
     fn from(error: sqlx::Error) -> Self {
         gateway_error_from(error)

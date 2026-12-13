@@ -7,8 +7,17 @@ mod step_test_stub;
 
 pub use step_builder::{StepBuilder, StepPartBuilder};
 
-use super::{project::Project, tag::Tag};
-use crate::business::error::StepPartUsedInScenariosError;
+pub mod step_part;
+pub mod step_table_column;
+pub use step_part::StepPart;
+pub use step_table_column::StepTableColumn;
+
+use super::{
+    feature::{StepAdverb, StepParameter},
+    project::Project,
+    tag::Tag,
+};
+use crate::business::error::{StepNotFoundError, StepPartUsedInScenariosError};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use uuid::Uuid;
@@ -64,35 +73,14 @@ pub enum FakeDataType {
     Url,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StepTableColumn {
-    pub header: String,
-    pub strategy: StepPartStrategy,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub choices: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fake_data_type: Option<FakeDataType>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StepPart {
-    pub(super) id: Uuid,
-    kind: StepPartType,
-    content: String,
-    strategy: Option<StepPartStrategy>,
-    choices: Option<Vec<String>>,
-    fake_data_type: Option<FakeDataType>,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
     pub(super) id: Uuid,
     project: Project,
     kind: StepType,
-    extra_param_type: StepExtraParamType,
+    pub(in crate::business::entities) extra_param_type: StepExtraParamType,
     extra_param_template: Option<Vec<StepTableColumn>>,
-    parts: Vec<StepPart>,
+    pub(in crate::business::entities) parts: Vec<StepPart>,
     tags: Vec<Tag>,
 }
 
@@ -128,6 +116,65 @@ impl Step {
         }
 
         part
+    }
+
+    pub(crate) fn chosen_among(available: &[Step], id: Uuid) -> Result<Step, StepNotFoundError> {
+        available
+            .iter()
+            .find(|step| step.id == id)
+            .cloned()
+            .ok_or(StepNotFoundError)
+    }
+
+    pub(crate) fn opening_adverb(&self) -> StepAdverb {
+        match self.kind {
+            StepType::Given => StepAdverb::Given,
+            StepType::When => StepAdverb::When,
+            StepType::Then => StepAdverb::Then,
+        }
+    }
+
+    pub(crate) fn default_parameters(&self) -> Vec<StepParameter> {
+        let mut parameters: Vec<StepParameter> = self
+            .parts
+            .iter()
+            .filter(|part| part.kind == StepPartType::Param)
+            .map(|part| StepParameter::Inline {
+                id: Uuid::new_v4(),
+                step_part_id: part.id,
+                content: part.default_content(),
+            })
+            .collect();
+        match self.extra_param_type {
+            StepExtraParamType::None => {}
+            StepExtraParamType::Multiline => parameters.push(StepParameter::Multiline {
+                id: Uuid::new_v4(),
+                content: String::new(),
+            }),
+            StepExtraParamType::Table => parameters.push(self.default_table()),
+        }
+
+        parameters
+    }
+
+    fn default_table(&self) -> StepParameter {
+        let content = match &self.extra_param_template {
+            Some(columns) => vec![
+                columns.iter().map(|column| column.header.clone()).collect(),
+                columns
+                    .iter()
+                    .map(StepTableColumn::default_content)
+                    .collect(),
+            ],
+            None => vec![vec![String::new(); 2]; 2],
+        };
+
+        StepParameter::Table {
+            id: Uuid::new_v4(),
+            content,
+            header_row: self.extra_param_template.is_some(),
+            header_column: false,
+        }
     }
 
     pub(crate) fn compare_for_listing(&self, other: &Self) -> Ordering {

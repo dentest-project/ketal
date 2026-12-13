@@ -187,8 +187,7 @@ impl ProjectGateway for SqlxProjectGateway {
             let rows = sqlx::query(&format!(
                 "WITH RECURSIVE ancestors AS (
                      SELECT path.id, path.parent_id FROM path
-                     INNER JOIN feature ON feature.path_id = path.id
-                     WHERE feature.id = $1
+                     WHERE path.id = $1
                      UNION
                      SELECT path.id, path.parent_id FROM path
                      INNER JOIN ancestors ON ancestors.parent_id = path.id
@@ -196,7 +195,7 @@ impl ProjectGateway for SqlxProjectGateway {
                  {SELECT_PROJECTS}
                  WHERE project.root_path_id IN (SELECT id FROM ancestors WHERE parent_id IS NULL)"
             ))
-            .bind(feature.id)
+            .bind(feature.folder.id)
             .fetch_all(&mut **connection)
             .await?;
 

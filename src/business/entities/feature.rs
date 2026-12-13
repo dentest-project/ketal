@@ -1,13 +1,36 @@
+pub mod events;
 pub mod feature_builder;
+pub mod feature_event;
+pub mod feature_event_builder;
+pub mod feature_event_processor;
 pub mod feature_gateway;
+pub mod feature_issue;
 pub mod feature_presenter;
+pub mod feature_projection_builder;
+pub mod feature_writing;
+pub mod scenario;
+pub mod scenario_step;
+pub mod step_parameter;
 
 #[cfg(test)]
 mod feature_test_stub;
 
 pub use feature_builder::FeatureBuilder;
+pub use feature_event::FeatureEvent;
+pub use feature_event_builder::FeatureEventBuilder;
+pub use feature_event_processor::FeatureEventProcessor;
+pub use feature_issue::FeatureIssue;
+pub use feature_projection_builder::{FeatureProjectionBuilder, FeatureProjectionContext};
+pub use feature_writing::FeatureWriting;
+pub use scenario::{Scenario, ScenarioType};
+pub use scenario_step::{ScenarioStep, StepAdverb};
+pub use step_parameter::StepParameter;
 
-use super::path::Path;
+use super::{path::Path, step::Step, tag::Tag};
+use crate::business::error::{
+    FeatureAlreadyExistsError, FeatureHasNoBackgroundError, FeatureNotDraftError,
+    IssueNotFoundError, ScenarioNotFoundError, ScenarioStepNotFoundError, UnexpectedError,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -24,10 +47,171 @@ pub enum FeatureStatus {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Feature {
     pub(super) id: Uuid,
-    folder: Path,
+    pub(super) folder: Path,
     title: String,
     slug: String,
     description: String,
-    summary: String,
     status: FeatureStatus,
+    tags: Vec<Tag>,
+    issues: Vec<FeatureIssue>,
+    scenarios: Vec<Scenario>,
+}
+
+impl Feature {
+    pub(crate) fn parts_of_step_used_in(features: &[Feature], step: &Step) -> Vec<Uuid> {
+        features
+            .iter()
+            .flat_map(|feature| &feature.scenarios)
+            .flat_map(|scenario| &scenario.steps)
+            .filter(|scenario_step| scenario_step.step.id == step.id)
+            .flat_map(|scenario_step| &scenario_step.parameters)
+            .filter_map(StepParameter::step_part_id)
+            .collect()
+    }
+
+    pub(crate) fn with_background_among(features: &[Feature]) -> Vec<Feature> {
+        features
+            .iter()
+            .filter(|feature| feature.scenarios.iter().any(|scenario| scenario.background))
+            .cloned()
+            .collect()
+    }
+
+    pub(crate) fn pullable_among(features: &[Feature]) -> Vec<Feature> {
+        let mut pullable: Vec<Feature> = features
+            .iter()
+            .filter(|feature| feature.status != FeatureStatus::Draft)
+            .cloned()
+            .collect();
+        pullable.sort_by_key(Feature::display_path);
+
+        pullable
+    }
+
+    pub(crate) fn written_as(&self, writing: &FeatureWriting) -> String {
+        writing.write(self)
+    }
+
+    pub(super) fn display_path(&self) -> String {
+        let folders: Vec<&str> = self
+            .folder
+            .lineage()
+            .map(|folder| folder.path.as_str())
+            .collect();
+        let mut parts: Vec<&str> = folders.into_iter().rev().collect();
+        parts.push(&self.title);
+
+        parts.join(" / ")
+    }
+
+    pub(super) fn file_path(&self) -> String {
+        let folders: Vec<&str> = self
+            .folder
+            .lineage()
+            .filter(|folder| folder.parent.is_some())
+            .map(|folder| folder.slug.as_str())
+            .collect();
+        let mut parts: Vec<&str> = folders.into_iter().rev().collect();
+        parts.push(&self.slug);
+
+        format!("/{}.feature", parts.join("/"))
+    }
+
+    pub(crate) fn ensure_is_unique_among(
+        &self,
+        features: &[Feature],
+    ) -> Result<(), FeatureAlreadyExistsError> {
+        self.ensure_slug_is_free_among(&self.slug, features)
+    }
+
+    pub(crate) fn ensure_title_is_free_among(
+        &self,
+        title: &str,
+        features: &[Feature],
+    ) -> Result<(), FeatureAlreadyExistsError> {
+        self.ensure_slug_is_free_among(&Self::slug_of(title), features)
+    }
+
+    fn ensure_slug_is_free_among(
+        &self,
+        slug: &str,
+        features: &[Feature],
+    ) -> Result<(), FeatureAlreadyExistsError> {
+        if features
+            .iter()
+            .any(|feature| feature.id != self.id && feature.slug == slug)
+        {
+            Err(FeatureAlreadyExistsError)
+        } else {
+            Ok(())
+        }
+    }
+
+    pub(crate) fn ensure_is_draft(&self) -> Result<(), FeatureNotDraftError> {
+        if self.status == FeatureStatus::Draft {
+            Ok(())
+        } else {
+            Err(FeatureNotDraftError)
+        }
+    }
+
+    pub(crate) fn issue(&self, id: Uuid) -> Result<FeatureIssue, IssueNotFoundError> {
+        self.issues
+            .iter()
+            .find(|issue| issue.id == id)
+            .cloned()
+            .ok_or(IssueNotFoundError)
+    }
+
+    pub(crate) fn scenario(&self, id: Uuid) -> Result<Scenario, ScenarioNotFoundError> {
+        self.scenarios
+            .iter()
+            .find(|scenario| scenario.id == id)
+            .cloned()
+            .ok_or(ScenarioNotFoundError)
+    }
+
+    pub(crate) fn scenario_step(
+        &self,
+        id: Uuid,
+    ) -> Result<ScenarioStep, ScenarioStepNotFoundError> {
+        self.scenarios
+            .iter()
+            .flat_map(|scenario| scenario.steps.iter())
+            .find(|scenario_step| scenario_step.id == id)
+            .cloned()
+            .ok_or(ScenarioStepNotFoundError)
+    }
+
+    pub(crate) fn background(&self) -> Result<Scenario, FeatureHasNoBackgroundError> {
+        self.scenarios
+            .iter()
+            .find(|scenario| scenario.background)
+            .cloned()
+            .ok_or(FeatureHasNoBackgroundError)
+    }
+
+    fn scenario_mut(&mut self, id: Uuid) -> Result<&mut Scenario, UnexpectedError> {
+        self.scenarios
+            .iter_mut()
+            .find(|scenario| scenario.id == id)
+            .ok_or(UnexpectedError)
+    }
+
+    fn scenario_step_mut(&mut self, id: Uuid) -> Option<&mut ScenarioStep> {
+        self.scenarios
+            .iter_mut()
+            .flat_map(|scenario| scenario.steps.iter_mut())
+            .find(|scenario_step| scenario_step.id == id)
+    }
+
+    fn position_of(&self, scenario: &Scenario) -> Option<usize> {
+        self.scenarios
+            .iter()
+            .position(|existing| existing.id == scenario.id)
+    }
+
+    fn slug_of(title: &str) -> String {
+        slug::slugify(title).chars().take(255).collect()
+    }
 }

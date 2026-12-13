@@ -15,7 +15,7 @@ use uuid::Uuid;
 pub struct Tag {
     pub(super) id: Uuid,
     project: Project,
-    name: String,
+    pub(in crate::business::entities) name: String,
     color: String,
 }
 

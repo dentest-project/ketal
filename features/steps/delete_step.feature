@@ -22,12 +22,18 @@ Feature: Delete a step
       | parts                |
       | I open the dashboard |
 
-  Scenario: Steps used in scenarios can be deleted
-    Given the step "I am signed in as {username}" is used in a scenario
+  Scenario: Scenarios lose the steps that are deleted
+    Given "root of Rocket" contains the feature "Sign up"
+    And "Sign up" has the scenario "Signing up"
+    And the scenario "Signing up" of "Sign up" uses the step "I am signed in as {username}"
     And I am signed in as Alice
     When I want to delete a step with:
       | step | I am signed in as {username} |
-    Then it succeeds
+    And I want to show the feature with:
+      | feature | Sign up |
+    Then the answer contains:
+      | scenarios        | Signing up |
+      | scenarios' steps | nothing    |
 
   Scenario: Members who may only read cannot delete steps
     Given I am signed in as Bob

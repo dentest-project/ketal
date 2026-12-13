@@ -28,7 +28,6 @@ pub type GatewayFuture<'a, T> =
 pub trait StepGateway: Send + Sync {
     fn find_one_by_id(&self, id: Uuid) -> GatewayFuture<'_, Option<Step>>;
     fn find_by_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<Step>>;
-    fn find_parts_used_in_scenarios<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, Vec<Uuid>>;
     fn save<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, ()>;
     fn delete<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, ()>;
 }

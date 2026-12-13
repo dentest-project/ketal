@@ -26,7 +26,9 @@ Feature: Rewrite a step
       | tags  | smoke                                      |
 
   Scenario: A parameter used in a scenario keeps its place
-    Given the step "I am signed in as {username}" is used in a scenario
+    Given "root of Rocket" contains the feature "Sign up"
+    And "Sign up" has the scenario "Signing up"
+    And the scenario "Signing up" of "Sign up" uses the step "I am signed in as {username}"
     And I am signed in as Alice
     When I want to rewrite a step with:
       | step     | I am signed in as {username}  |
@@ -36,7 +38,9 @@ Feature: Rewrite a step
       | parts | I am logged in as, username |
 
   Scenario: A parameter used in a scenario cannot be removed
-    Given the step "I am signed in as {username}" is used in a scenario
+    Given "root of Rocket" contains the feature "Sign up"
+    And "Sign up" has the scenario "Signing up"
+    And the scenario "Signing up" of "Sign up" uses the step "I am signed in as {username}"
     And I am signed in as Alice
     When I want to rewrite a step with:
       | step     | I am signed in as {username} |

@@ -18,10 +18,10 @@ const ROOT_SLUG: &str = "root";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Path {
     pub(super) id: Uuid,
-    path: String,
-    slug: String,
+    pub(in crate::business::entities) path: String,
+    pub(in crate::business::entities) slug: String,
     summary: String,
-    parent: Option<Box<Path>>,
+    pub(in crate::business::entities) parent: Option<Box<Path>>,
 }
 
 impl Path {
@@ -64,7 +64,7 @@ impl Path {
         self.parent = Some(Box::new(new_parent.clone()));
     }
 
-    fn lineage(&self) -> impl Iterator<Item = &Path> {
+    pub(in crate::business::entities) fn lineage(&self) -> impl Iterator<Item = &Path> {
         std::iter::successors(Some(self), |folder| folder.parent.as_deref())
     }
 

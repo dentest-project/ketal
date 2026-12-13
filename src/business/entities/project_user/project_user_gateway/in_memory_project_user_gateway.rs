@@ -34,13 +34,20 @@ impl InMemoryProjectUserGateway {
         &self,
         matches: impl Fn(Uuid, Uuid) -> bool,
     ) -> Result<Vec<ProjectUser>, ProjectUserGatewayError> {
+        self.memberships_matching(|project_id, user_id, _| matches(project_id, user_id))
+    }
+
+    fn memberships_matching(
+        &self,
+        matches: impl Fn(Uuid, Uuid, &ProjectUserRecord) -> bool,
+    ) -> Result<Vec<ProjectUser>, ProjectUserGatewayError> {
         let users = self.database.users.rows()?;
         let mut memberships = self
             .database
             .project_users
             .rows()?
             .into_iter()
-            .filter(|((project_id, user_id), _)| matches(*project_id, *user_id))
+            .filter(|((project_id, user_id), record)| matches(*project_id, *user_id, record))
             .map(|((project_id, user_id), record)| {
                 Ok(ProjectUser {
                     project: project_from_record(&self.database, project_id)
@@ -73,6 +80,20 @@ impl ProjectUserGateway for InMemoryProjectUserGateway {
         Box::pin(async move {
             Ok(self
                 .memberships(|project_id, user_id| project_id == project.id && user_id == user.id)?
+                .into_iter()
+                .next())
+        })
+    }
+
+    fn find_one_by_pull_token<'a>(
+        &'a self,
+        pull_token: &'a str,
+    ) -> GatewayFuture<'a, Option<ProjectUser>> {
+        Box::pin(async move {
+            Ok(self
+                .memberships_matching(|_, _, record| {
+                    !record.pull_token.is_empty() && record.pull_token == pull_token
+                })?
                 .into_iter()
                 .next())
         })

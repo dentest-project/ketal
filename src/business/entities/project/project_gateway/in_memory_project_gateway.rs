@@ -239,19 +239,7 @@ impl ProjectGateway for InMemoryProjectGateway {
         &'a self,
         feature: &'a Feature,
     ) -> GatewayFuture<'a, Option<Project>> {
-        Box::pin(async move {
-            let folder_id = self
-                .database
-                .features
-                .rows()?
-                .remove(&feature.id)
-                .map(|record| record.path_id);
-
-            match folder_id {
-                Some(folder_id) => self.project_with_root_folder(folder_id),
-                None => Ok(None),
-            }
-        })
+        Box::pin(async move { self.project_with_root_folder(feature.folder.id) })
     }
 
     fn find_by_user_without_organization<'a>(

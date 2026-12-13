@@ -8,7 +8,7 @@ pub use sqlx_organization_issue_tracker_gateway::SqlxOrganizationIssueTrackerGat
 
 use super::{IssueTracker, OrganizationIssueTracker};
 use crate::business::{
-    entities::organization::Organization,
+    entities::{feature::FeatureIssue, organization::Organization, project::Project},
     error::{GatewayError, UnexpectedError},
 };
 use std::{future::Future, pin::Pin};
@@ -30,6 +30,24 @@ pub trait OrganizationIssueTrackerGateway: Send + Sync {
         organization: &'a Organization,
         issue_tracker: IssueTracker,
     ) -> GatewayFuture<'a, Option<OrganizationIssueTracker>>;
+    fn find_one_for_issue_of<'a>(
+        &'a self,
+        project: &'a Project,
+        issue: &'a FeatureIssue,
+    ) -> GatewayFuture<'a, Option<OrganizationIssueTracker>> {
+        Box::pin(async move {
+            match &project.organization {
+                Some(organization) => {
+                    self.find_one_by_organization_and_issue_tracker(
+                        organization,
+                        issue.issue_tracker,
+                    )
+                    .await
+                }
+                None => Ok(None),
+            }
+        })
+    }
     fn find_by_organization<'a>(
         &'a self,
         organization: &'a Organization,

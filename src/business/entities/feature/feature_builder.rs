@@ -8,7 +8,7 @@ pub struct FeatureBuilder {
 
 impl FeatureBuilder {
     pub fn with_title(mut self, title: String) -> Self {
-        self.entity.slug = slug::slugify(&title).chars().take(255).collect();
+        self.entity.slug = Feature::slug_of(&title);
         self.entity.title = title;
         self
     }
@@ -23,8 +23,10 @@ impl OwnedEntityBuilder<Feature, Path> for FeatureBuilder {
                 title: String::new(),
                 slug: String::new(),
                 description: DEFAULT_DESCRIPTION.to_owned(),
-                summary: String::new(),
                 status: FeatureStatus::Draft,
+                tags: Vec::new(),
+                issues: Vec::new(),
+                scenarios: Vec::new(),
             },
         }
     }

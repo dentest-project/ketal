@@ -25,12 +25,6 @@ pub(crate) struct StepRecord {
     tag_ids: Vec<Uuid>,
 }
 
-#[derive(Clone)]
-pub(crate) struct StepUsageRecord {
-    pub(crate) step_id: Uuid,
-    pub(crate) part_ids: Vec<Uuid>,
-}
-
 pub struct InMemoryStepGateway {
     database: Arc<InMemoryDatabase>,
 }
@@ -94,19 +88,6 @@ impl StepGateway for InMemoryStepGateway {
         })
     }
 
-    fn find_parts_used_in_scenarios<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, Vec<Uuid>> {
-        Box::pin(async move {
-            Ok(self
-                .database
-                .step_usages
-                .rows()?
-                .into_values()
-                .filter(|usage| usage.step_id == step.id)
-                .flat_map(|usage| usage.part_ids)
-                .collect())
-        })
-    }
-
     fn save<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, ()> {
         Box::pin(async move {
             self.database.steps.lock()?.insert(
@@ -127,10 +108,6 @@ impl StepGateway for InMemoryStepGateway {
 
     fn delete<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, ()> {
         Box::pin(async move {
-            self.database
-                .step_usages
-                .lock()?
-                .retain(|_, usage| usage.step_id != step.id);
             self.database.steps.lock()?.remove(&step.id);
 
             Ok(())

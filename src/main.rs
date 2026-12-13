@@ -7,7 +7,7 @@ use axum::{
 };
 use jsonrpc_usecase::axum as jsonrpc_axum;
 use ketal::{
-    build_service,
+    apply_database_migrations, build_service,
     infrastructure::config::{cors_allowed_origin, server_bind_address},
 };
 use tokio::net::TcpListener;
@@ -15,6 +15,10 @@ use tower_http::cors::CorsLayer;
 
 #[tokio::main]
 async fn main() {
+    if std::env::args().nth(1).as_deref() == Some("migrate") {
+        migrate().await;
+        return;
+    }
     let service = build_service().expect("service registration should succeed");
     let cors = CorsLayer::new()
         .allow_origin(cors_allowed_origin())
@@ -31,4 +35,14 @@ async fn main() {
 
     println!("JSON-RPC server listening on http://{listen_addr}/rpc");
     serve(listener, app).await.expect("HTTP server failed");
+}
+
+async fn migrate() {
+    match apply_database_migrations().await {
+        Ok(()) => println!("The database is up to date"),
+        Err(error) => {
+            eprintln!("The database migrations failed: {error}");
+            std::process::exit(1);
+        }
+    }
 }

@@ -5,6 +5,10 @@ use crate::{
     business::{
         RequestContext,
         entities::{
+            feature::{
+                Feature,
+                feature_gateway::{FeatureGateway, FeatureGatewayError},
+            },
             organization_user::organization_user_gateway::{
                 OrganizationUserGateway, OrganizationUserGatewayError,
             },
@@ -44,6 +48,7 @@ pub struct RewriteStep {
     project_user_gateway: Arc<dyn ProjectUserGateway>,
     tag_gateway: Arc<dyn TagGateway>,
     step_gateway: Arc<dyn StepGateway>,
+    feature_gateway: Arc<dyn FeatureGateway>,
 }
 
 use_case_error! {
@@ -87,6 +92,15 @@ impl From<ProjectUserGatewayError> for RewriteStepError {
         }
     }
 }
+impl From<FeatureGatewayError> for RewriteStepError {
+    fn from(error: FeatureGatewayError) -> Self {
+        match error {
+            FeatureGatewayError::FeatureAlreadyExists(_) => UnexpectedError.into(),
+            FeatureGatewayError::Gateway(error) => error.into(),
+            FeatureGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
 impl From<TagGatewayError> for RewriteStepError {
     fn from(error: TagGatewayError) -> Self {
         match error {
@@ -114,10 +128,8 @@ impl RewriteStep {
         self.ensure_can_write(&project, &user).await?;
         project.ensure_is_not_archived()?;
         let tags = self.choose_tags(&project, &input.tag_ids).await?;
-        let parts_used_in_scenarios = self
-            .step_gateway
-            .find_parts_used_in_scenarios(&step)
-            .await?;
+        let features_using_step = self.feature_gateway.find_using_step(&step).await?;
+        let parts_used_in_scenarios = Feature::parts_of_step_used_in(&features_using_step, &step);
         step.rewrite(
             input
                 .parts

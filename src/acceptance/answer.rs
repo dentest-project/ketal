@@ -56,6 +56,33 @@ impl<'a> Answer<'a> {
         Ok(())
     }
 
+    pub(crate) fn ensure_listed_item_reads(
+        &self,
+        key: &str,
+        identifier: &str,
+        field: &str,
+        expected: &str,
+    ) -> Result<(), String> {
+        let items = self
+            .value
+            .as_array()
+            .ok_or_else(|| format!("The answer is not a list: {}", self.value))?;
+        let item = items
+            .iter()
+            .find(|item| field_of(item, key).is_ok_and(|value| self.in_words(&value) == identifier))
+            .ok_or_else(|| format!("No listed item has the {key} \"{identifier}\""))?;
+        let actual = field_of(item, field)?;
+        let actual = actual.as_str().unwrap_or_default();
+
+        if actual == expected {
+            Ok(())
+        } else {
+            Err(format!(
+                "Expected the {field} to read:\n{expected}\n---\ngot:\n{actual}\n---"
+            ))
+        }
+    }
+
     pub(crate) fn ensure_lists_nothing(&self) -> Result<(), String> {
         match self.value {
             Value::Array(items) if items.is_empty() => Ok(()),

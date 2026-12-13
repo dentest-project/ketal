@@ -1,5 +1,7 @@
+use super::{FeatureIssueOutput, ScenarioOutput};
 use crate::business::{
-    entities::feature::FeatureStatus, usecases::outputs::path::PathListItemOutput,
+    entities::feature::FeatureStatus,
+    usecases::outputs::{path::PathListItemOutput, tag::TagOutput},
 };
 use serde::Serialize;
 
@@ -11,4 +13,7 @@ pub struct FeatureDetailedOutput {
     pub status: FeatureStatus,
     pub description: String,
     pub folder: PathListItemOutput,
+    pub tags: Vec<TagOutput>,
+    pub issues: Vec<FeatureIssueOutput>,
+    pub scenarios: Vec<ScenarioOutput>,
 }

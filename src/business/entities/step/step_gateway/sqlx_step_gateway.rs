@@ -64,22 +64,6 @@ impl StepGateway for SqlxStepGateway {
         })
     }
 
-    fn find_parts_used_in_scenarios<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, Vec<Uuid>> {
-        Box::pin(async move {
-            let connection = current_connection()?;
-            let mut connection = connection.lock().await;
-
-            Ok(sqlx::query_scalar(
-                "SELECT DISTINCT inline_step_param.step_part_id FROM inline_step_param \
-                 INNER JOIN step_part ON step_part.id = inline_step_param.step_part_id \
-                 WHERE step_part.step_id = $1",
-            )
-            .bind(step.id)
-            .fetch_all(&mut **connection)
-            .await?)
-        })
-    }
-
     fn save<'a>(&'a self, step: &'a Step) -> GatewayFuture<'a, ()> {
         Box::pin(async move {
             let connection = current_connection()?;

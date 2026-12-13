@@ -4,6 +4,7 @@ pub(crate) mod in_memory_database;
 
 pub mod entities;
 pub mod error;
+pub mod reactions;
 pub mod request_context;
 pub mod services;
 pub mod usecases;

@@ -13,8 +13,4 @@ impl Step {
             .map(|part| (part.id, part.content.clone()))
             .collect()
     }
-
-    pub(crate) fn param_part_ids(&self) -> Vec<Uuid> {
-        self.param_parts().into_iter().map(|(id, _)| id).collect()
-    }
 }

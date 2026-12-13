@@ -32,6 +32,10 @@ pub trait ProjectUserGateway: Send + Sync {
         project: &'a Project,
         user: &'a User,
     ) -> GatewayFuture<'a, Option<ProjectUser>>;
+    fn find_one_by_pull_token<'a>(
+        &'a self,
+        pull_token: &'a str,
+    ) -> GatewayFuture<'a, Option<ProjectUser>>;
     fn find_by_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<ProjectUser>>;
     fn find_by_user<'a>(&'a self, user: &'a User) -> GatewayFuture<'a, Vec<ProjectUser>>;
     fn save<'a>(&'a self, project_user: &'a ProjectUser) -> GatewayFuture<'a, ()>;

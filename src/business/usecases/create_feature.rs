@@ -117,7 +117,7 @@ impl CreateFeature {
         let project = self.project_of_folder(&folder).await?;
         self.ensure_can_write(&project, &user).await?;
         project.ensure_is_not_archived()?;
-        let feature = self.create_feature(&folder, input.title).await?;
+        let feature = self.create_feature(&folder, input.title, &user).await?;
 
         Ok((&feature).into())
     }
@@ -168,9 +168,14 @@ impl CreateFeature {
         &self,
         folder: &Path,
         title: String,
+        author: &User,
     ) -> Result<Feature, CreateFeatureError> {
         let feature = FeatureBuilder::within(folder).with_title(title).build();
-        self.feature_gateway.save(&feature).await?;
+        let neighbours = self.feature_gateway.find_by_folder(folder).await?;
+        feature.ensure_is_unique_among(&neighbours)?;
+        self.feature_gateway
+            .record(&feature.creation_by(author))
+            .await?;
 
         Ok(feature)
     }

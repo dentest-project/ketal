@@ -6,6 +6,140 @@
   },
   "methods": [
     {
+      "name": "AddScenario",
+      "summary": "Add a scenario to a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The scenario is added last.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "AddStepToScenario",
+      "summary": "Add a step of the project to a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The step goes after the steps of its kind and before the following kinds. It opens with its own adverb when it is the first of its kind, and with \"and\" otherwise. Its parameters start with their first choice or their name, its text is empty and its table follows its template.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "stepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20038,
+          "message": "StepNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "AddUserToOrganization",
       "summary": "Add a user to an organization.",
       "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. The user is added without permissions.",
@@ -451,6 +585,87 @@
       ]
     },
     {
+      "name": "ChangeStepAdverb",
+      "summary": "Change the adverb of a step in a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. A step opens with its own adverb, \"and\" or \"but\".",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "adverb",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "given",
+              "when",
+              "then",
+              "and",
+              "but"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20069,
+          "message": "StepAdverbNotAllowed"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "CloseMyAccount",
       "summary": "Close my account.",
       "description": "The authenticated user closes their own account and leaves every organization and project. The organizations they were the last administrator of are archived, and so are the projects they were the last administrator of, unless another administrator of the organization of the project remains.",
@@ -548,6 +763,89 @@
         {
           "code": 20011,
           "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CopyBackgroundFromFeature",
+      "summary": "Copy the background of another feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The background must still be empty, and the other feature must belong to the same project. Its steps, parameters, examples and tags are copied.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "backgroundId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "sourceFeatureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20064,
+          "message": "ScenarioNotABackground"
+        },
+        {
+          "code": 20065,
+          "message": "BackgroundNotEmpty"
+        },
+        {
+          "code": 20066,
+          "message": "FeatureHasNoBackground"
         },
         {
           "code": 20002,
@@ -1501,6 +1799,381 @@
       ]
     },
     {
+      "name": "DescribeFeature",
+      "summary": "Describe a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "description",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DuplicateScenario",
+      "summary": "Duplicate a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The copy is added last, with its steps, parameters, examples and tags.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20062,
+          "message": "BackgroundCannotBeDuplicated"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "FillExamples",
+      "summary": "Fill the examples of an outline.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The columns come from the placeholders of the scenario parameters; values of other names are kept for when their placeholder comes back.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "examples",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleInput"
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "FillInlineParameter",
+      "summary": "Fill a parameter of a step in a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "stepPartId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "content",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20059,
+          "message": "StepParameterNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "FillTableParameter",
+      "summary": "Fill the table of a step in a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "content",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "headerRow",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "headerColumn",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20059,
+          "message": "StepParameterNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "LeaveOrganization",
       "summary": "Leave an organization.",
       "description": "The authenticated user must be a member of the organization. The last administrator of the organization cannot leave it.",
@@ -1583,6 +2256,80 @@
         {
           "code": 20014,
           "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "LinkIssue",
+      "summary": "Link an issue to a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "issueTracker",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          }
+        },
+        {
+          "name": "link",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20054,
+          "message": "IssueAlreadyLinked"
         },
         {
           "code": 20002,
@@ -1756,6 +2503,52 @@
         {
           "code": 20011,
           "message": "OrganizationNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ListProjectFeaturesWithBackground",
+      "summary": "List the features of a project that have a background.",
+      "description": "The authenticated user must be allowed to write in the project. Features are sorted by title.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FeatureSummaryOutput"
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
         },
         {
           "code": 20002,
@@ -1986,6 +2779,175 @@
       ]
     },
     {
+      "name": "MarkFeatureLive",
+      "summary": "Mark a feature that is ready to dev as live.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20050,
+          "message": "FeatureNotReadyToDev"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "MarkFeatureReadyToDev",
+      "summary": "Mark a draft feature as ready to dev.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "MoveFeature",
+      "summary": "Move a feature to another folder.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. The folder must belong to the same project, and two features of the same folder cannot have the same slug.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "folderId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20015,
+          "message": "FolderNotFound"
+        },
+        {
+          "code": 20056,
+          "message": "FeatureCannotBeMovedToAnotherProject"
+        },
+        {
+          "code": 20024,
+          "message": "FeatureAlreadyExists"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "MoveFolder",
       "summary": "Move a folder.",
       "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The root folder cannot be moved, a folder cannot be moved into itself or into one of its sub-folders, nor into another project.",
@@ -2045,6 +3007,260 @@
         {
           "code": 20015,
           "message": "FolderNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "MoveScenarioDown",
+      "summary": "Move a scenario down.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The background always stays first.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20061,
+          "message": "ScenarioCannotMoveDown"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "MoveScenarioUp",
+      "summary": "Move a scenario up.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The background always stays first.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20060,
+          "message": "ScenarioCannotMoveUp"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "MoveStepInScenario",
+      "summary": "Move a step within its scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "position",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "PullFeatures",
+      "summary": "Pull the features of a project, written in Gherkin.",
+      "description": "The pull token identifies a member of the project, who must have the pull permission. Draft features are left out. Features are sorted by their display path. Inline parameters are surrounded by the inline parameter wrapper, empty by default.",
+      "params": [
+        {
+          "name": "pullToken",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "inlineParameterWrapper",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PulledFeatureOutput"
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": 20070,
+          "message": "InvalidPullToken"
+        },
+        {
+          "code": 20021,
+          "message": "UserNotAllowedToPullProject"
         },
         {
           "code": 20002,
@@ -2323,6 +3539,132 @@
       ]
     },
     {
+      "name": "RemoveScenario",
+      "summary": "Remove a scenario from a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RemoveStepFromScenario",
+      "summary": "Remove a step from a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "RemoveUserFromOrganization",
       "summary": "Remove a user from an organization.",
       "description": "Archived organizations cannot be changed. The authenticated user must have the right to administrate the organization. The last administrator of the organization cannot be removed.",
@@ -2445,6 +3787,70 @@
         {
           "code": 20007,
           "message": "UserNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RenameFeature",
+      "summary": "Rename a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The slug follows the title, and two features of the same folder cannot have the same slug.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20024,
+          "message": "FeatureAlreadyExists"
         },
         {
           "code": 20002,
@@ -2641,6 +4047,77 @@
       ]
     },
     {
+      "name": "RenameScenario",
+      "summary": "Rename a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "RequestPasswordReset",
       "summary": "Request a password reset code for an existing user.",
       "params": [
@@ -2726,6 +4203,57 @@
         {
           "code": 20003,
           "message": "PasswordEncoderError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "ReturnFeatureToDraft",
+      "summary": "Return a live feature to draft.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20051,
+          "message": "FeatureNotLive"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
         },
         {
           "code": 20009,
@@ -3052,6 +4580,45 @@
       ]
     },
     {
+      "name": "ShowFeature",
+      "summary": "Show a feature.",
+      "description": "Anyone may read a feature of a public project. Otherwise the authenticated user must be allowed to read the project. A scenario whose parameters contain placeholders such as <name> is an outline, and its examples list one column per placeholder.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "ShowFixture",
       "summary": "Show a fixture.",
       "description": "Anyone may read a fixture of a public project. Otherwise the authenticated user must be allowed to read its project.",
@@ -3298,6 +4865,349 @@
       ]
     },
     {
+      "name": "SynchronizeIssue",
+      "summary": "Send a feature to an issue it is linked to.",
+      "description": "The authenticated user must be allowed to write in the project of the feature. The feature, written for the issue tracker, replaces the part of the issue's description it wrote before, or is added at its end. Projects outside organizations have no issue tracker, so nothing is sent for them. Otherwise the organization must use the issue tracker of the issue.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "issueId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20055,
+          "message": "IssueNotFound"
+        },
+        {
+          "code": 20031,
+          "message": "IssueTrackerConfigurationNotFound"
+        },
+        {
+          "code": 20071,
+          "message": "IssueSynchronizationFailed"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "TagFeature",
+      "summary": "Tag a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The tag must belong to the project.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "tagId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20039,
+          "message": "TagNotFound"
+        },
+        {
+          "code": 20052,
+          "message": "FeatureAlreadyTagged"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "TagScenario",
+      "summary": "Tag a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The tag must belong to the project.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "tagId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20039,
+          "message": "TagNotFound"
+        },
+        {
+          "code": 20067,
+          "message": "ScenarioAlreadyTagged"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "TurnBackgroundIntoScenario",
+      "summary": "Turn the background of a feature into a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20064,
+          "message": "ScenarioNotABackground"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "TurnScenarioIntoBackground",
+      "summary": "Turn a scenario into the background of its feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. Only the first scenario can become the background, and an outline cannot.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20063,
+          "message": "ScenarioCannotBecomeBackground"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "UnarchiveOrganization",
       "summary": "Unarchive an organization.",
       "description": "The authenticated user must have the right to administrate the organization. The organization and the projects that were not archived on their own can be changed again.",
@@ -3384,6 +5294,207 @@
         {
           "code": 20014,
           "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "UnlinkIssue",
+      "summary": "Unlink an issue from a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "issueId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20055,
+          "message": "IssueNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "UntagFeature",
+      "summary": "Remove a tag from a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "tagId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20053,
+          "message": "FeatureNotTagged"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "UntagScenario",
+      "summary": "Remove a tag from a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "tagId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20057,
+          "message": "ScenarioNotFound"
+        },
+        {
+          "code": 20068,
+          "message": "ScenarioNotTagged"
         },
         {
           "code": 20002,
@@ -3486,36 +5597,813 @@
           "message": "UnexpectedError"
         }
       ]
+    },
+    {
+      "name": "WriteMultilineParameter",
+      "summary": "Write the text of a step in a scenario.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "scenarioStepId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "content",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20058,
+          "message": "ScenarioStepNotFound"
+        },
+        {
+          "code": 20059,
+          "message": "StepParameterNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
     }
   ],
   "components": {
     "schemas": {
-      "OrganizationUserDetailedOutput": {
+      "AssociationSummaryOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "organization",
-          "user",
-          "permissions"
+          "id",
+          "sourceName",
+          "targetName",
+          "targetEntity"
         ],
         "properties": {
-          "organization": {
-            "$ref": "#/components/schemas/OrganizationDetailedOutput"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "user": {
-            "$ref": "#/components/schemas/UserDetailedOutput"
+          "sourceName": {
+            "type": "string"
           },
-          "permissions": {
+          "targetName": {
+            "type": "string"
+          },
+          "targetEntity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          }
+        }
+      },
+      "AssociationValueInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "associationId",
+          "targetFixtureId"
+        ],
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "associationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetFixtureId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AssociationValueOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "association",
+          "targetFixture"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "association": {
+            "$ref": "#/components/schemas/AssociationSummaryOutput"
+          },
+          "targetFixture": {
+            "$ref": "#/components/schemas/FixtureSummaryOutput"
+          }
+        }
+      },
+      "DomainAssociationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceName",
+          "sourceCardinality",
+          "targetEntityId",
+          "targetName",
+          "targetCardinality"
+        ],
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Leading and trailing whitespace is removed before validation."
+          },
+          "sourceCardinality": {
+            "type": "string",
+            "enum": [
+              "eventually_one",
+              "many",
+              "one"
+            ]
+          },
+          "sourcePosition": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "targetEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Leading and trailing whitespace is removed before validation."
+          },
+          "targetCardinality": {
+            "type": "string",
+            "enum": [
+              "eventually_one",
+              "many",
+              "one"
+            ]
+          },
+          "targetPosition": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DomainAssociationOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sourceEntity",
+          "sourceName",
+          "sourceCardinality",
+          "sourcePosition",
+          "targetEntity",
+          "targetName",
+          "targetCardinality",
+          "targetPosition",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceEntity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceCardinality": {
+            "type": "string",
+            "enum": [
+              "eventually_one",
+              "many",
+              "one"
+            ]
+          },
+          "sourcePosition": {
+            "type": "integer"
+          },
+          "targetEntity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "targetCardinality": {
+            "type": "string",
+            "enum": [
+              "eventually_one",
+              "many",
+              "one"
+            ]
+          },
+          "targetPosition": {
+            "type": "integer"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DomainEntityListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DomainEntityOutput"
+        }
+      },
+      "DomainEntityOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "properties",
+          "associations",
+          "targetAssociations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "properties": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "admin",
-                "project_create",
-                "project_write",
-                "read"
-              ]
+              "$ref": "#/components/schemas/DomainPropertyOutput"
             }
+          },
+          "associations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainAssociationOutput"
+            }
+          },
+          "targetAssociations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainAssociationOutput"
+            }
+          }
+        }
+      },
+      "DomainEntitySummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DomainFixtureListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DomainFixtureOutput"
+        }
+      },
+      "DomainFixtureOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "entity",
+          "propertyValues",
+          "associationValues"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          },
+          "propertyValues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyValueOutput"
+            }
+          },
+          "associationValues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssociationValueOutput"
+            }
+          }
+        }
+      },
+      "DomainPropertyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Leading and trailing whitespace is removed before validation."
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "date",
+              "datetime",
+              "decimal",
+              "integer",
+              "string",
+              "text",
+              "time",
+              "uuid"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyConstraintInput"
+            }
+          }
+        }
+      },
+      "DomainPropertyOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "position",
+          "type",
+          "nullable",
+          "constraints"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "date",
+              "datetime",
+              "decimal",
+              "integer",
+              "string",
+              "text",
+              "time",
+              "uuid"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyConstraintOutput"
+            }
+          }
+        }
+      },
+      "ExampleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExampleOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FeatureDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status",
+          "description",
+          "folder",
+          "tags",
+          "issues",
+          "scenarios"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ready_to_dev",
+              "live"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/PathListItemOutput"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagOutput"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureIssueOutput"
+            }
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioOutput"
+            }
+          }
+        }
+      },
+      "FeatureIssueOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "issueTracker",
+          "link"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issueTracker": {
+            "type": "string",
+            "enum": [
+              "jira"
+            ]
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      },
+      "FeatureSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ready_to_dev",
+              "live"
+            ]
+          }
+        }
+      },
+      "FixtureSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "entity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          }
+        }
+      },
+      "FolderDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parent",
+          "project",
+          "subFolders",
+          "features"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderParentOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryOutput"
+          },
+          "subFolders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PathListItemOutput"
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureSummaryOutput"
+            }
+          }
+        }
+      },
+      "FolderParentOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderParentOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "FolderTreeOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "subFolders"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subFolders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolderTreeOutput"
+            }
+          }
+        }
+      },
+      "LoginOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
           }
         }
       },
@@ -3539,257 +6427,10 @@
           }
         }
       },
-      "OrganizationListOutput": {
+      "OrganizationIssueTrackerListOutput": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/OrganizationListItemOutput"
-        }
-      },
-      "OrganizationListItemOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          }
-        }
-      },
-      "PathListItemOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          }
-        }
-      },
-      "ProjectListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/ProjectListItemOutput"
-        }
-      },
-      "ProjectListItemOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "title",
-          "slug",
-          "visibility",
-          "rootFolder",
-          "organization",
-          "archived"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "visibility": {
-            "type": "string",
-            "enum": [
-              "public",
-              "internal",
-              "private"
-            ]
-          },
-          "rootFolder": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PathListItemOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "organization": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/OrganizationListItemOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "archived": {
-            "type": "boolean"
-          }
-        }
-      },
-      "LoginOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "token"
-        ],
-        "properties": {
-          "token": {
-            "type": "string"
-          }
-        }
-      },
-      "UserDetailedOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "username",
-          "email"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "username": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          }
-        }
-      },
-      "ResetPasswordRequestTooEarlyError": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "remainingMinutes"
-        ],
-        "properties": {
-          "remainingMinutes": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The number of minutes remaining before another reset password request is allowed."
-          }
-        }
-      },
-      "UserListItemOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "username"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string"
-          }
-        }
-      },
-      "UserListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/UserListItemOutput"
-        }
-      },
-      "OrganizationOverviewOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "permissions",
-          "issueTrackers",
-          "archived"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "admin",
-                "project_create",
-                "project_write",
-                "read"
-              ]
-            }
-          },
-          "issueTrackers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganizationIssueTrackerSummaryOutput"
-            }
-          },
-          "archived": {
-            "type": "boolean"
-          }
-        }
-      },
-      "OrganizationMemberOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "user",
-          "permissions"
-        ],
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/UserListItemOutput"
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "admin",
-                "project_create",
-                "project_write",
-                "read"
-              ]
-            }
-          }
-        }
-      },
-      "OrganizationMemberListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/OrganizationMemberOutput"
+          "$ref": "#/components/schemas/OrganizationIssueTrackerOutput"
         }
       },
       "OrganizationIssueTrackerOutput": {
@@ -3844,20 +6485,72 @@
           }
         }
       },
-      "OrganizationIssueTrackerListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/OrganizationIssueTrackerOutput"
-        }
-      },
-      "ProjectSummaryOutput": {
+      "OrganizationListItemOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "title",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganizationListItemOutput"
+        }
+      },
+      "OrganizationMemberListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganizationMemberOutput"
+        }
+      },
+      "OrganizationMemberOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserListItemOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "OrganizationOverviewOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
           "slug",
-          "organization",
+          "permissions",
+          "issueTrackers",
           "archived"
         ],
         "properties": {
@@ -3865,24 +6558,82 @@
             "type": "string",
             "format": "uuid"
           },
-          "title": {
+          "name": {
             "type": "string"
           },
           "slug": {
             "type": "string"
           },
-          "organization": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/OrganizationListItemOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          },
+          "issueTrackers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationIssueTrackerSummaryOutput"
+            }
           },
           "archived": {
             "type": "boolean"
+          }
+        }
+      },
+      "OrganizationUserDetailedOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization",
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationDetailedOutput"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserDetailedOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "project_create",
+                "project_write",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "PathListItemOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
           }
         }
       },
@@ -3959,6 +6710,157 @@
           }
         }
       },
+      "ProjectFolderTreeOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project",
+          "rootFolder"
+        ],
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryOutput"
+          },
+          "rootFolder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FolderTreeOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectListItemOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "visibility",
+          "rootFolder",
+          "organization",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "private"
+            ]
+          },
+          "rootFolder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PathListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "organization": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProjectListItemOutput"
+        }
+      },
+      "ProjectMemberListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProjectMemberOutput"
+        }
+      },
+      "ProjectMemberOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user",
+          "permissions"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserListItemOutput"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "write",
+                "pull",
+                "read"
+              ]
+            }
+          }
+        }
+      },
+      "ProjectSummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "organization",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "organization": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationListItemOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProjectUserDetailedOutput": {
         "type": "object",
         "additionalProperties": false,
@@ -3988,35 +6890,312 @@
           }
         }
       },
-      "ProjectMemberOutput": {
+      "PropertyConstraintInput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "user",
-          "permissions"
+          "kind"
         ],
         "properties": {
-          "user": {
-            "$ref": "#/components/schemas/UserListItemOutput"
+          "id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "admin",
-                "write",
-                "pull",
-                "read"
-              ]
-            }
+          "kind": {
+            "type": "string",
+            "enum": [
+              "format",
+              "max",
+              "max_length",
+              "min",
+              "min_length",
+              "pattern",
+              "precision",
+              "scale"
+            ]
+          },
+          "stringValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "integerValue": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decimalValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "country_code",
+                  "email",
+                  "ipv4",
+                  "ipv6",
+                  "phone",
+                  "slug",
+                  "uri",
+                  "url",
+                  "uuid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
-      "ProjectMemberListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/ProjectMemberOutput"
+      "PropertyConstraintOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "stringValue",
+          "integerValue",
+          "decimalValue",
+          "format"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "format",
+              "max",
+              "max_length",
+              "min",
+              "min_length",
+              "pattern",
+              "precision",
+              "scale"
+            ]
+          },
+          "stringValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "integerValue": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decimalValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "country_code",
+                  "email",
+                  "ipv4",
+                  "ipv6",
+                  "phone",
+                  "slug",
+                  "uri",
+                  "url",
+                  "uuid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PropertySummaryOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PropertyValueInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "propertyId"
+        ],
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stringValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "integerValue": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decimalValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "booleanValue": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PropertyValueOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "property",
+          "stringValue",
+          "integerValue",
+          "decimalValue",
+          "booleanValue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertySummaryOutput"
+          },
+          "stringValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "integerValue": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decimalValue": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "booleanValue": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         }
       },
       "PullTokenOutput": {
@@ -4031,280 +7210,294 @@
           }
         }
       },
-      "FolderParentOutput": {
+      "PulledFeatureOutput": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "id",
-          "name",
-          "slug",
-          "parent"
+          "displayPath",
+          "path",
+          "feature"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "name": {
+          "displayPath": {
             "type": "string"
           },
-          "slug": {
+          "path": {
             "type": "string"
           },
-          "parent": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/FolderParentOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "feature": {
+            "type": "string"
           }
         }
       },
-      "FolderDetailedOutput": {
+      "ResetPasswordRequestTooEarlyError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "remainingMinutes"
+        ],
+        "properties": {
+          "remainingMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The number of minutes remaining before another reset password request is allowed."
+          }
+        }
+      },
+      "ScenarioOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "name",
-          "slug",
-          "parent",
-          "project",
-          "subFolders",
-          "features"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "parent": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/FolderParentOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "project": {
-            "$ref": "#/components/schemas/ProjectSummaryOutput"
-          },
-          "subFolders": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PathListItemOutput"
-            }
-          },
-          "features": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FeatureSummaryOutput"
-            }
-          }
-        }
-      },
-      "FolderTreeOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "subFolders"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "subFolders": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FolderTreeOutput"
-            }
-          }
-        }
-      },
-      "ProjectFolderTreeOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "project",
-          "rootFolder"
-        ],
-        "properties": {
-          "project": {
-            "$ref": "#/components/schemas/ProjectSummaryOutput"
-          },
-          "rootFolder": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/FolderTreeOutput"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "FeatureSummaryOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
+          "type",
           "title",
-          "slug",
-          "status"
+          "steps",
+          "examples",
+          "tags"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "background",
+              "outline",
+              "regular"
+            ]
           },
           "title": {
             "type": "string"
           },
-          "slug": {
-            "type": "string"
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioStepOutput"
+            }
           },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "ready_to_dev",
-              "live"
-            ]
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleOutput"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagOutput"
+            }
           }
         }
       },
-      "FeatureDetailedOutput": {
+      "ScenarioStepOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "title",
-          "slug",
-          "status",
-          "description",
-          "folder"
+          "adverb",
+          "step",
+          "params"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "title": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "status": {
+          "adverb": {
             "type": "string",
             "enum": [
-              "draft",
-              "ready_to_dev",
-              "live"
+              "given",
+              "when",
+              "then",
+              "and",
+              "but"
             ]
           },
-          "description": {
-            "type": "string"
+          "step": {
+            "$ref": "#/components/schemas/StepOutput"
           },
-          "folder": {
-            "$ref": "#/components/schemas/PathListItemOutput"
+          "params": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepParameterOutput"
+            }
           }
         }
       },
-      "TagOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "color"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "color": {
-            "type": "string"
-          }
-        }
-      },
-      "TagListOutput": {
+      "StepListOutput": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/TagOutput"
+          "$ref": "#/components/schemas/StepOutput"
         }
       },
-      "StepTableColumn": {
+      "StepOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "header",
-          "strategy"
+          "id",
+          "type",
+          "extraParamType",
+          "extraParamTemplate",
+          "parts",
+          "tags"
         ],
         "properties": {
-          "header": {
-            "type": "string"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "strategy": {
+          "type": {
             "type": "string",
             "enum": [
-              "free",
-              "choices",
-              "fake_data"
+              "given",
+              "when",
+              "then"
             ]
           },
-          "choices": {
+          "extraParamType": {
+            "type": "string",
+            "enum": [
+              "none",
+              "multiline",
+              "table"
+            ]
+          },
+          "extraParamTemplate": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StepTableColumn"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parts": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/StepPartOutput"
             }
           },
-          "fakeDataType": {
-            "type": "string",
-            "enum": [
-              "first_name",
-              "last_name",
-              "full_name",
-              "job_title",
-              "email",
-              "phone",
-              "number",
-              "uuid",
-              "street_address",
-              "city",
-              "zip_code",
-              "country",
-              "latitude",
-              "longitude",
-              "url"
-            ]
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagOutput"
+            }
           }
         }
+      },
+      "StepParameterOutput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "content",
+              "stepPart"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "inline"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "content": {
+                "type": "string"
+              },
+              "stepPart": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "content"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "multiline"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "content": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "content",
+              "headerRow",
+              "headerColumn"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "table"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "content": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "headerRow": {
+                "type": "boolean"
+              },
+              "headerColumn": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
       },
       "StepPartInput": {
         "type": "object",
@@ -4482,496 +7675,66 @@
           }
         }
       },
-      "StepOutput": {
+      "StepTableColumn": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "id",
-          "type",
-          "extraParamType",
-          "extraParamTemplate",
-          "parts",
-          "tags"
+          "header",
+          "strategy"
         ],
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "header": {
+            "type": "string"
           },
-          "type": {
-            "type": "string",
-            "enum": [
-              "given",
-              "when",
-              "then"
-            ]
-          },
-          "extraParamType": {
+          "strategy": {
             "type": "string",
             "enum": [
-              "none",
-              "multiline",
-              "table"
+              "free",
+              "choices",
+              "fake_data"
             ]
           },
-          "extraParamTemplate": {
-            "oneOf": [
-              {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/StepTableColumn"
-                }
-              },
-              {
-                "type": "null"
-              }
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fakeDataType": {
+            "type": "string",
+            "enum": [
+              "first_name",
+              "last_name",
+              "full_name",
+              "job_title",
+              "email",
+              "phone",
+              "number",
+              "uuid",
+              "street_address",
+              "city",
+              "zip_code",
+              "country",
+              "latitude",
+              "longitude",
+              "url"
             ]
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StepPartOutput"
-            }
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TagOutput"
-            }
           }
         }
       },
-      "StepListOutput": {
+      "TagListOutput": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/StepOutput"
+          "$ref": "#/components/schemas/TagOutput"
         }
       },
-      "PropertyConstraintInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "kind"
-        ],
-        "properties": {
-          "id": {
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "format",
-              "max",
-              "max_length",
-              "min",
-              "min_length",
-              "pattern",
-              "precision",
-              "scale"
-            ]
-          },
-          "stringValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "integerValue": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "decimalValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "format": {
-            "oneOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "country_code",
-                  "email",
-                  "ipv4",
-                  "ipv6",
-                  "phone",
-                  "slug",
-                  "uri",
-                  "url",
-                  "uuid"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "DomainPropertyInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "type"
-        ],
-        "properties": {
-          "id": {
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255,
-            "description": "Leading and trailing whitespace is removed before validation."
-          },
-          "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "position": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "boolean",
-              "date",
-              "datetime",
-              "decimal",
-              "integer",
-              "string",
-              "text",
-              "time",
-              "uuid"
-            ]
-          },
-          "nullable": {
-            "type": "boolean"
-          },
-          "constraints": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PropertyConstraintInput"
-            }
-          }
-        }
-      },
-      "DomainAssociationInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "sourceName",
-          "sourceCardinality",
-          "targetEntityId",
-          "targetName",
-          "targetCardinality"
-        ],
-        "properties": {
-          "id": {
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "sourceName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "Leading and trailing whitespace is removed before validation."
-          },
-          "sourceCardinality": {
-            "type": "string",
-            "enum": [
-              "eventually_one",
-              "many",
-              "one"
-            ]
-          },
-          "sourcePosition": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "targetEntityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "targetName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "Leading and trailing whitespace is removed before validation."
-          },
-          "targetCardinality": {
-            "type": "string",
-            "enum": [
-              "eventually_one",
-              "many",
-              "one"
-            ]
-          },
-          "targetPosition": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "PropertyValueInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "propertyId"
-        ],
-        "properties": {
-          "id": {
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "stringValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "integerValue": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "decimalValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "booleanValue": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "AssociationValueInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "associationId",
-          "targetFixtureId"
-        ],
-        "properties": {
-          "id": {
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "associationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "targetFixtureId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      },
-      "DomainEntitySummaryOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
-      },
-      "PropertyConstraintOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "kind",
-          "stringValue",
-          "integerValue",
-          "decimalValue",
-          "format"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "format",
-              "max",
-              "max_length",
-              "min",
-              "min_length",
-              "pattern",
-              "precision",
-              "scale"
-            ]
-          },
-          "stringValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "integerValue": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "decimalValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "format": {
-            "oneOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "country_code",
-                  "email",
-                  "ipv4",
-                  "ipv6",
-                  "phone",
-                  "slug",
-                  "uri",
-                  "url",
-                  "uuid"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "DomainPropertyOutput": {
+      "TagOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
           "name",
-          "description",
-          "position",
-          "type",
-          "nullable",
-          "constraints"
+          "color"
         ],
         "properties": {
           "id": {
@@ -4981,335 +7744,52 @@
           "name": {
             "type": "string"
           },
-          "description": {
+          "color": {
             "type": "string"
-          },
-          "position": {
-            "type": "integer"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "boolean",
-              "date",
-              "datetime",
-              "decimal",
-              "integer",
-              "string",
-              "text",
-              "time",
-              "uuid"
-            ]
-          },
-          "nullable": {
-            "type": "boolean"
-          },
-          "constraints": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PropertyConstraintOutput"
-            }
           }
         }
       },
-      "DomainAssociationOutput": {
+      "UserDetailedOutput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "sourceEntity",
-          "sourceName",
-          "sourceCardinality",
-          "sourcePosition",
-          "targetEntity",
-          "targetName",
-          "targetCardinality",
-          "targetPosition",
-          "description"
+          "username",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "UserListItemOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "sourceEntity": {
-            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
-          },
-          "sourceName": {
+          "username": {
             "type": "string"
-          },
-          "sourceCardinality": {
-            "type": "string",
-            "enum": [
-              "eventually_one",
-              "many",
-              "one"
-            ]
-          },
-          "sourcePosition": {
-            "type": "integer"
-          },
-          "targetEntity": {
-            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
-          },
-          "targetName": {
-            "type": "string"
-          },
-          "targetCardinality": {
-            "type": "string",
-            "enum": [
-              "eventually_one",
-              "many",
-              "one"
-            ]
-          },
-          "targetPosition": {
-            "type": "integer"
-          },
-          "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         }
       },
-      "DomainEntityOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "description",
-          "properties",
-          "associations",
-          "targetAssociations"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "properties": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DomainPropertyOutput"
-            }
-          },
-          "associations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DomainAssociationOutput"
-            }
-          },
-          "targetAssociations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DomainAssociationOutput"
-            }
-          }
-        }
-      },
-      "DomainEntityListOutput": {
+      "UserListOutput": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/DomainEntityOutput"
-        }
-      },
-      "PropertySummaryOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
-      },
-      "PropertyValueOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "property",
-          "stringValue",
-          "integerValue",
-          "decimalValue",
-          "booleanValue"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "property": {
-            "$ref": "#/components/schemas/PropertySummaryOutput"
-          },
-          "stringValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "integerValue": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "decimalValue": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "booleanValue": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "AssociationSummaryOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "sourceName",
-          "targetName",
-          "targetEntity"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sourceName": {
-            "type": "string"
-          },
-          "targetName": {
-            "type": "string"
-          },
-          "targetEntity": {
-            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
-          }
-        }
-      },
-      "FixtureSummaryOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "entity"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "entity": {
-            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
-          }
-        }
-      },
-      "AssociationValueOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "association",
-          "targetFixture"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "association": {
-            "$ref": "#/components/schemas/AssociationSummaryOutput"
-          },
-          "targetFixture": {
-            "$ref": "#/components/schemas/FixtureSummaryOutput"
-          }
-        }
-      },
-      "DomainFixtureOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "entity",
-          "propertyValues",
-          "associationValues"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "entity": {
-            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
-          },
-          "propertyValues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PropertyValueOutput"
-            }
-          },
-          "associationValues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AssociationValueOutput"
-            }
-          }
-        }
-      },
-      "DomainFixtureListOutput": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/DomainFixtureOutput"
+          "$ref": "#/components/schemas/UserListItemOutput"
         }
       }
     }

@@ -14,6 +14,10 @@ use crate::{
     infrastructure::{auth::RequestContextBuilder, transaction::configure_postgres_transactions},
 };
 
+pub async fn apply_database_migrations() -> Result<(), sqlx::migrate::MigrateError> {
+    database::apply_migrations().await
+}
+
 pub fn build_service() -> Result<JsonRpcService, RegistrationError> {
     configure_postgres_transactions();
     let context_builder = RequestContextBuilder::new(Arc::new(SqlxUserGateway::new()));

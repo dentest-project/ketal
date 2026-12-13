@@ -4,11 +4,17 @@ use crate::business::{
         domain_fixture::domain_fixture_gateway::DomainFixtureGateway,
         feature::feature_gateway::FeatureGateway,
         organization::organization_gateway::OrganizationGateway,
-        organization_issue_tracker::organization_issue_tracker_gateway::OrganizationIssueTrackerGateway,
+        organization_issue_tracker::{
+            issue_tracker_client::IssueTrackerClient,
+            organization_issue_tracker_gateway::OrganizationIssueTrackerGateway,
+        },
         organization_user::organization_user_gateway::OrganizationUserGateway,
-        path::path_gateway::PathGateway, project::project_gateway::ProjectGateway,
-        project_user::project_user_gateway::ProjectUserGateway, step::step_gateway::StepGateway,
-        tag::tag_gateway::TagGateway, user::user_gateway::UserGateway,
+        path::path_gateway::PathGateway,
+        project::project_gateway::ProjectGateway,
+        project_user::project_user_gateway::ProjectUserGateway,
+        step::step_gateway::StepGateway,
+        tag::tag_gateway::TagGateway,
+        user::user_gateway::UserGateway,
     },
     services::{
         PasswordDecoder, PasswordEncoder, PullTokenGenerator, ResetPasswordCodeGenerator,
@@ -18,7 +24,9 @@ use crate::business::{
 use std::sync::Arc;
 
 #[cfg(test)]
-pub(crate) use implementations::{ScenarioStorage, while_wiring_scenario};
+pub(crate) use implementations::{
+    ScenarioStorage, fake_issue_tracker_client, while_wiring_scenario,
+};
 
 pub(crate) fn domain_entity_gateway() -> Arc<dyn DomainEntityGateway> {
     implementations::domain_entity_gateway()
@@ -68,6 +76,10 @@ pub(crate) fn user_gateway() -> Arc<dyn UserGateway> {
     implementations::user_gateway()
 }
 
+pub(crate) fn issue_tracker_client() -> Arc<dyn IssueTrackerClient> {
+    implementations::issue_tracker_client()
+}
+
 pub(crate) fn password_decoder() -> Arc<dyn PasswordDecoder> {
     implementations::password_decoder()
 }
@@ -96,11 +108,16 @@ mod implementations {
             domain_fixture::domain_fixture_gateway::SqlxDomainFixtureGateway,
             feature::feature_gateway::SqlxFeatureGateway,
             organization::organization_gateway::SqlxOrganizationGateway,
-            organization_issue_tracker::organization_issue_tracker_gateway::SqlxOrganizationIssueTrackerGateway,
+            organization_issue_tracker::{
+                issue_tracker_client::JiraIssueTrackerClient,
+                organization_issue_tracker_gateway::SqlxOrganizationIssueTrackerGateway,
+            },
             organization_user::organization_user_gateway::SqlxOrganizationUserGateway,
-            path::path_gateway::SqlxPathGateway, project::project_gateway::SqlxProjectGateway,
+            path::path_gateway::SqlxPathGateway,
+            project::project_gateway::SqlxProjectGateway,
             project_user::project_user_gateway::SqlxProjectUserGateway,
-            step::step_gateway::SqlxStepGateway, tag::tag_gateway::SqlxTagGateway,
+            step::step_gateway::SqlxStepGateway,
+            tag::tag_gateway::SqlxTagGateway,
             user::user_gateway::SqlxUserGateway,
         },
         infrastructure::services::{
@@ -163,6 +180,10 @@ mod implementations {
         Arc::new(SqlxUserGateway::new())
     }
 
+    pub(super) fn issue_tracker_client() -> Arc<JiraIssueTrackerClient> {
+        Arc::new(JiraIssueTrackerClient::new())
+    }
+
     pub(super) fn password_decoder() -> Arc<MultiplePasswordDecoder> {
         Arc::new(MultiplePasswordDecoder::new(vec![
             Arc::new(Argon2PasswordDecoder::new()),
@@ -214,8 +235,11 @@ mod implementations {
             organization::organization_gateway::{
                 InMemoryOrganizationGateway, OrganizationGateway,
             },
-            organization_issue_tracker::organization_issue_tracker_gateway::{
-                InMemoryOrganizationIssueTrackerGateway, OrganizationIssueTrackerGateway,
+            organization_issue_tracker::{
+                issue_tracker_client::FakeIssueTrackerClient,
+                organization_issue_tracker_gateway::{
+                    InMemoryOrganizationIssueTrackerGateway, OrganizationIssueTrackerGateway,
+                },
             },
             organization_user::organization_user_gateway::{
                 InMemoryOrganizationUserGateway, OrganizationUserGateway,
@@ -244,20 +268,11 @@ mod implementations {
         Sqlx,
     }
 
-    impl ScenarioStorage {
-        pub(crate) fn in_memory_database(&self) -> Option<Arc<InMemoryDatabase>> {
-            match self {
-                Self::InMemory(database) => Some(database.clone()),
-                #[cfg(feature = "sqlx-acceptance")]
-                Self::Sqlx => None,
-            }
-        }
-    }
-
     #[derive(Clone)]
     struct Scenario {
         storage: ScenarioStorage,
         pull_tokens: Arc<FakePullTokenGenerator>,
+        issue_trackers: Arc<FakeIssueTrackerClient>,
         reset_password_codes: Arc<FakeResetPasswordCodeGenerator>,
     }
 
@@ -266,6 +281,7 @@ mod implementations {
             Self {
                 storage,
                 pull_tokens: Arc::default(),
+                issue_trackers: Arc::default(),
                 reset_password_codes: Arc::default(),
             }
         }
@@ -372,6 +388,14 @@ mod implementations {
         InMemoryUserGateway,
         SqlxUserGateway
     );
+
+    pub(super) fn issue_tracker_client() -> Arc<FakeIssueTrackerClient> {
+        current_scenario().issue_trackers
+    }
+
+    pub(crate) fn fake_issue_tracker_client() -> Arc<FakeIssueTrackerClient> {
+        current_scenario().issue_trackers
+    }
 
     pub(super) fn password_decoder() -> Arc<FakePasswordDecoder> {
         Arc::new(FakePasswordDecoder)

@@ -44,6 +44,8 @@ impl<'a> Arguments<'a> {
                 "association values" => {
                     Some(("associationValues", domain_model.association_values(value)?))
                 }
+                "examples" => Some(("examples", examples_of(value)?)),
+                "table" => Some(("content", table_of(value))),
                 _ => None,
             };
             if let Some((name, value)) = special {
@@ -162,4 +164,40 @@ impl<'a> Arguments<'a> {
             None => Ok(schema),
         }
     }
+}
+
+fn examples_of(text: &str) -> Result<Value, String> {
+    text.split(';')
+        .map(str::trim)
+        .filter(|example| !example.is_empty())
+        .map(|example| {
+            let (name, values) = example
+                .split_once(':')
+                .ok_or_else(|| format!("\"{example}\" should read name: values"))?;
+            let values: Vec<Value> = values
+                .split(',')
+                .map(|value| Value::String(value.trim().to_owned()))
+                .collect();
+            let mut example = Map::new();
+            example.insert("name".to_owned(), Value::String(name.trim().to_owned()));
+            example.insert("values".to_owned(), Value::Array(values));
+
+            Ok(Value::Object(example))
+        })
+        .collect::<Result<Vec<_>, String>>()
+        .map(Value::Array)
+}
+
+fn table_of(text: &str) -> Value {
+    Value::Array(
+        text.split(';')
+            .map(|row| {
+                Value::Array(
+                    row.split(',')
+                        .map(|cell| Value::String(cell.trim().to_owned()))
+                        .collect(),
+                )
+            })
+            .collect(),
+    )
 }

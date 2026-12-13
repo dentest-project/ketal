@@ -1,3 +1,4 @@
+pub mod issue_tracker_client;
 pub mod organization_issue_tracker_builder;
 pub mod organization_issue_tracker_gateway;
 pub mod organization_issue_tracker_presenter;

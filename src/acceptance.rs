@@ -4,6 +4,7 @@ mod background;
 mod domain_model;
 mod names;
 mod persistence;
+mod reactions;
 mod sentence;
 mod steps;
 mod use_case_call;

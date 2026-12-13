@@ -61,6 +61,24 @@ impl ProjectUserGateway for SqlxProjectUserGateway {
         })
     }
 
+    fn find_one_by_pull_token<'a>(
+        &'a self,
+        pull_token: &'a str,
+    ) -> GatewayFuture<'a, Option<ProjectUser>> {
+        Box::pin(async move {
+            let connection = current_connection()?;
+            let mut connection = connection.lock().await;
+            let rows = sqlx::query(&format!(
+                "{SELECT_MEMBERSHIPS} WHERE project_user.token = $1 AND project_user.token <> ''"
+            ))
+            .bind(pull_token)
+            .fetch_all(&mut **connection)
+            .await?;
+
+            Ok(memberships_from_rows(&mut connection, &rows).await?.pop())
+        })
+    }
+
     fn find_by_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<ProjectUser>> {
         Box::pin(async move {
             let connection = current_connection()?;

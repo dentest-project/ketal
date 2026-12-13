@@ -12,9 +12,9 @@ use super::{
     project_user::ProjectUser,
 };
 use crate::business::error::{
-    OrganizationArchivedError, ProjectArchivedError, ProjectNotArchivedError,
-    UserNotAllowedToAdministrateProjectError, UserNotAllowedToReadProjectError,
-    UserNotAllowedToWriteInProjectError,
+    IssueTrackerConfigurationNotFoundError, OrganizationArchivedError, ProjectArchivedError,
+    ProjectNotArchivedError, UserNotAllowedToAdministrateProjectError,
+    UserNotAllowedToReadProjectError, UserNotAllowedToWriteInProjectError,
 };
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
@@ -35,7 +35,7 @@ pub struct Project {
     slug: String,
     visibility: ProjectVisibility,
     pub(super) root_path: Option<Path>,
-    organization: Option<Organization>,
+    pub(in crate::business::entities) organization: Option<Organization>,
     archived_at: Option<SystemTime>,
 }
 
@@ -54,6 +54,15 @@ impl Project {
         self.archived_at = Some(SystemTime::now());
 
         Ok(())
+    }
+
+    pub(crate) fn ensure_needs_no_issue_tracker(
+        &self,
+    ) -> Result<(), IssueTrackerConfigurationNotFoundError> {
+        match self.organization {
+            Some(_) => Err(IssueTrackerConfigurationNotFoundError),
+            None => Ok(()),
+        }
     }
 
     pub(crate) fn ensure_organization_is_not_archived(

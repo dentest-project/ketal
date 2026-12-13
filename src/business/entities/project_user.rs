@@ -2,6 +2,9 @@ pub mod project_user_builder;
 pub mod project_user_gateway;
 pub mod project_user_presenter;
 
+#[cfg(test)]
+mod project_user_test_stub;
+
 pub use project_user_builder::ProjectUserBuilder;
 
 use super::{organization_user::OrganizationUser, project::Project, user::User};
@@ -22,7 +25,7 @@ pub enum ProjectPermission {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProjectUser {
-    project: Project,
+    pub(in crate::business::entities) project: Project,
     user: User,
     permissions: Vec<ProjectPermission>,
     pull_token: String,

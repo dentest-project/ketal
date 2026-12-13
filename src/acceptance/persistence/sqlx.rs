@@ -10,7 +10,8 @@ use crate::{
 use std::sync::Arc;
 use uuid::Uuid;
 
-const TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES: [&str; 28] = [
+const TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES: [&str; 29] = [
+    "feature_event",
     "issue",
     "inline_step_param",
     "multiline_step_param",
@@ -67,52 +68,6 @@ pub(super) async fn empty() -> Result<(), String> {
             sqlx::query(&format!("DELETE FROM {table}"))
                 .execute(&mut **connection)
                 .await?;
-        }
-
-        Ok(())
-    })
-    .await
-    .map_err(|error: TestDatabaseError| error.0)
-}
-
-pub(super) async fn use_step_in_a_scenario(
-    step_id: Uuid,
-    param_part_ids: &[Uuid],
-) -> Result<(), String> {
-    run_in_transaction(async {
-        let connection = current_connection()?;
-        let mut connection = connection.lock().await;
-        let scenario_id = Uuid::new_v4();
-        let scenario_step_id = Uuid::new_v4();
-        sqlx::query(
-            "INSERT INTO scenario (id, type, title, priority) VALUES ($1, 'regular', 'Scenario', 0)",
-        )
-        .bind(scenario_id)
-        .execute(&mut **connection)
-        .await?;
-        sqlx::query(
-            "INSERT INTO scenario_step (id, adverb, priority, step_id, scenario_id) \
-             VALUES ($1, 'given', 0, $2, $3)",
-        )
-        .bind(scenario_step_id)
-        .bind(step_id)
-        .bind(scenario_id)
-        .execute(&mut **connection)
-        .await?;
-        for part_id in param_part_ids {
-            let param_id = Uuid::new_v4();
-            sqlx::query("INSERT INTO step_param (id, type, step_id) VALUES ($1, 'inline', $2)")
-                .bind(param_id)
-                .bind(scenario_step_id)
-                .execute(&mut **connection)
-                .await?;
-            sqlx::query(
-                "INSERT INTO inline_step_param (id, content, step_part_id) VALUES ($1, 'value', $2)",
-            )
-            .bind(param_id)
-            .bind(part_id)
-            .execute(&mut **connection)
-            .await?;
         }
 
         Ok(())
