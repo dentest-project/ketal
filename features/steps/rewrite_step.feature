@@ -25,6 +25,18 @@ Feature: Rewrite a step
       | parts | I am logged in as, username, on, device   |
       | tags  | smoke                                      |
 
+  Scenario: Rewriting the table template of a step
+    Given the project "Rocket" has the given step "these people exist" with the table template "name"
+    And I am signed in as Alice
+    When I want to rewrite a step with:
+      | step           | these people exist                      |
+      | sentence       | these people exist                      |
+      | table template | line ~ row index, role: admin \| member |
+      | tags           | nothing                                 |
+    Then the answer contains:
+      | extra param template' header   | line, role         |
+      | extra param template' strategy | row index, choices |
+
   Scenario: A parameter used in a scenario keeps its place
     Given "root of Rocket" contains the feature "Sign up"
     And "Sign up" has the scenario "Signing up"

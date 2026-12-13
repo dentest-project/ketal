@@ -17,8 +17,8 @@ use crate::business::{
         user::user_gateway::UserGateway,
     },
     services::{
-        PasswordDecoder, PasswordEncoder, PullTokenGenerator, ResetPasswordCodeGenerator,
-        TokenGenerator,
+        FakeDataGenerator, PasswordDecoder, PasswordEncoder, PullTokenGenerator,
+        ResetPasswordCodeGenerator, TokenGenerator,
     },
 };
 use std::sync::Arc;
@@ -88,6 +88,10 @@ pub(crate) fn password_encoder() -> Arc<dyn PasswordEncoder> {
     implementations::password_encoder()
 }
 
+pub(crate) fn fake_data_generator() -> Arc<dyn FakeDataGenerator> {
+    implementations::fake_data_generator()
+}
+
 pub(crate) fn pull_token_generator() -> Arc<dyn PullTokenGenerator> {
     implementations::pull_token_generator()
 }
@@ -121,6 +125,7 @@ mod implementations {
             user::user_gateway::SqlxUserGateway,
         },
         infrastructure::services::{
+            fake_data_generator::RandomFakeDataGenerator,
             password_decoder::{
                 Argon2PasswordDecoder, BcryptPasswordDecoder, MultiplePasswordDecoder,
             },
@@ -195,6 +200,10 @@ mod implementations {
         Arc::new(Argon2PasswordEncoder::new())
     }
 
+    pub(super) fn fake_data_generator() -> Arc<RandomFakeDataGenerator> {
+        Arc::new(RandomFakeDataGenerator::new())
+    }
+
     pub(super) fn pull_token_generator() -> Arc<UuidPullTokenGenerator> {
         Arc::new(UuidPullTokenGenerator::new())
     }
@@ -253,6 +262,7 @@ mod implementations {
         },
         in_memory_database::InMemoryDatabase,
         services::{
+            fake_data_generator::PredictableFakeDataGenerator,
             password_decoder::FakePasswordDecoder, password_encoder::FakePasswordEncoder,
             pull_token_generator::FakePullTokenGenerator,
             reset_password_code_generator::FakeResetPasswordCodeGenerator,
@@ -403,6 +413,10 @@ mod implementations {
 
     pub(super) fn password_encoder() -> Arc<FakePasswordEncoder> {
         Arc::new(FakePasswordEncoder)
+    }
+
+    pub(super) fn fake_data_generator() -> Arc<PredictableFakeDataGenerator> {
+        Arc::new(PredictableFakeDataGenerator)
     }
 
     pub(super) fn pull_token_generator() -> Arc<FakePullTokenGenerator> {

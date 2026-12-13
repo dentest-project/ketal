@@ -137,7 +137,7 @@ impl UseCaseCall {
     }
 }
 
-fn use_case_named(action: &str) -> String {
+pub(crate) fn use_case_named(action: &str) -> String {
     action
         .split_whitespace()
         .filter(|word| !matches!(word.to_lowercase().as_str(), "a" | "an" | "the"))
@@ -154,7 +154,7 @@ fn capitalized(word: &str) -> String {
         .unwrap_or_default()
 }
 
-fn words_of(message: &str) -> String {
+pub(crate) fn words_of(message: &str) -> String {
     let mut words = String::new();
     for character in message.chars() {
         if character.is_uppercase() && !words.is_empty() {
@@ -166,7 +166,7 @@ fn words_of(message: &str) -> String {
     words
 }
 
-fn meaning_of(reason: &str) -> Vec<String> {
+pub(crate) fn meaning_of(reason: &str) -> Vec<String> {
     let reason = format!(" {} ", reason.to_lowercase())
         .replace(" does not exist ", " not found ")
         .replace(" do not exist ", " not found ")
@@ -179,6 +179,7 @@ fn meaning_of(reason: &str) -> Vec<String> {
                 "a" | "an"
                     | "the"
                     | "i"
+                    | "they"
                     | "am"
                     | "is"
                     | "are"

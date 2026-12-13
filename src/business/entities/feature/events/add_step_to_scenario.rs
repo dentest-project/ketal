@@ -10,6 +10,7 @@ use crate::business::{
         user::User,
     },
     error::UnexpectedError,
+    services::FakeDataGenerator,
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -62,6 +63,7 @@ impl Feature {
         scenario: &Scenario,
         step: &Step,
         author: &User,
+        fake_data: &dyn FakeDataGenerator,
     ) -> FeatureEvent {
         let opening_adverb = step.opening_adverb();
         let (position, opens_its_group) = scenario.best_place_for(opening_adverb);
@@ -77,7 +79,7 @@ impl Feature {
                 } else {
                     StepAdverb::And
                 },
-                parameters: step.default_parameters(),
+                parameters: step.default_parameters(fake_data),
             }),
         )
     }

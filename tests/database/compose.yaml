@@ -10,6 +10,5 @@ services:
     tmpfs:
       - /var/lib/postgresql/data
     volumes:
-      - ./schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
-      - ./apply_ketal_migrations.sh:/docker-entrypoint-initdb.d/2-apply_ketal_migrations.sh:ro
+      - ./apply_ketal_migrations.sh:/docker-entrypoint-initdb.d/apply_ketal_migrations.sh:ro
       - ../../migrations:/ketal-migrations:ro

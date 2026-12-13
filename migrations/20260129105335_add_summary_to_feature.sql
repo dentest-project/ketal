@@ -1,0 +1,1 @@
+ALTER TABLE feature ADD summary VARCHAR(255) NOT NULL DEFAULT '';

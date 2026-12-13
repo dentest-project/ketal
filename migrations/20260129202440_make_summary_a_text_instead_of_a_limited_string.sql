@@ -1,0 +1,1 @@
+ALTER TABLE feature ALTER summary TYPE TEXT;

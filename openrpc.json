@@ -3273,6 +3273,48 @@
       ]
     },
     {
+      "name": "PullFolders",
+      "summary": "Pull the folders of a project.",
+      "description": "The pull token identifies a member of the project, who must have the pull permission. Only the folders holding no other folder are listed, as their slugs from the root, sorted. The root folder is left out.",
+      "params": [
+        {
+          "name": "pullToken",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PulledFolderOutput"
+          }
+        }
+      },
+      "errors": [
+        {
+          "code": 20070,
+          "message": "InvalidPullToken"
+        },
+        {
+          "code": 20021,
+          "message": "UserNotAllowedToPullProject"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "RegenerateMyPullToken",
       "summary": "Regenerate my pull token for a project.",
       "description": "The authenticated user must be a member of the project with the pull permission. The previous token stops working.",
@@ -7234,6 +7276,17 @@
           }
         }
       },
+      "PulledFolderOutput": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      },
       "ResetPasswordRequestTooEarlyError": {
         "type": "object",
         "additionalProperties": false,
@@ -7691,7 +7744,8 @@
             "enum": [
               "free",
               "choices",
-              "fake_data"
+              "fake_data",
+              "row_index"
             ]
           },
           "choices": {

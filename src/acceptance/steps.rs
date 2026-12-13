@@ -4,6 +4,7 @@ mod answers;
 mod domain_model;
 mod features;
 mod folders;
+mod following;
 mod organizations;
 mod outcomes;
 mod projects;

@@ -1,6 +1,8 @@
 Feature: Add a step to a scenario
   People allowed to write in a project add the steps of the project to the scenarios of its draft
   features. A step joins the steps of its kind, opening the group or following it with "And".
+  Its parameters start with their name, their first choice or generated fake data, and its table
+  with the header of its template and a first row.
 
   Background:
     Given these people are registered:
@@ -16,6 +18,8 @@ Feature: Add a step to a scenario
     And the project "Rocket" has the given step "an account exists"
     And the project "Rocket" has the when step "I open the dashboard"
     And the project "Rocket" has the then step "I see {message}"
+    And the project "Rocket" has the given step "I am registered as {person ~ full name} with {mail ~ email}"
+    And the project "Rocket" has the given step "these people exist" with the table template "name, role: admin | member, email ~ email, line ~ row index"
     And Alice created the private project "Shuttle"
     And the project "Shuttle" has the given step "a rocket is ready"
 
@@ -40,6 +44,25 @@ Feature: Add a step to a scenario
     Then the answer contains:
       | scenarios' steps         | Given I am signed in as {username}, And an account exists, When I open the dashboard, Then I see {message} |
       | scenarios' steps' params | username, nothing, nothing, message                                                                        |
+
+  Scenario: Parameters made of fake data are given generated values
+    Given I am signed in as Alice
+    When I want to add a step to scenario with:
+      | feature  | Sign up                                                   |
+      | scenario | Signing up                                                |
+      | step     | I am registered as {person ~ full name} with {mail ~ email} |
+    Then the answer contains:
+      | scenarios' steps' params | fake full name, fake email |
+
+  Scenario: A table template gives the table its header and a first row
+    Given I am signed in as Alice
+    When I want to add a step to scenario with:
+      | feature  | Sign up            |
+      | scenario | Signing up         |
+      | step     | these people exist |
+    Then the answer contains:
+      | scenarios' steps' params | name, role, email, line, , admin, fake email, 1 |
+      | scenarios' steps' params' header row | yes |
 
   Scenario: Steps of another project cannot be used
     Given I am signed in as Alice

@@ -8,7 +8,6 @@ use crate::{
     wiring::ScenarioStorage,
 };
 use std::sync::Arc;
-use uuid::Uuid;
 
 const TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES: [&str; 29] = [
     "feature_event",

@@ -22,6 +22,23 @@ impl SentencePart {
     }
 }
 
+pub(crate) fn template_of(text: &str) -> Value {
+    Value::Array(
+        text.split(',')
+            .map(param_of)
+            .map(|column| match column.fake_data_type.as_deref() {
+                Some("row_index") => json!({ "header": column.content, "strategy": "row_index" }),
+                _ => json!({
+                    "header": column.content,
+                    "strategy": column.strategy,
+                    "choices": column.choices,
+                    "fakeDataType": column.fake_data_type,
+                }),
+            })
+            .collect(),
+    )
+}
+
 pub(crate) fn parts_of(sentence: &str) -> Result<Vec<SentencePart>, String> {
     let mut parts = Vec::new();
     let mut rest = sentence;

@@ -1,4 +1,5 @@
 use super::{FakeDataType, StepPartStrategy, StepPartType};
+use crate::business::services::FakeDataGenerator;
 use uuid::Uuid;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -12,11 +13,15 @@ pub struct StepPart {
 }
 
 impl StepPart {
-    pub(in crate::business::entities) fn default_content(&self) -> String {
-        match (&self.strategy, &self.choices) {
-            (Some(StepPartStrategy::Choices), Some(choices)) => {
+    pub(in crate::business::entities) fn default_content(
+        &self,
+        fake_data: &dyn FakeDataGenerator,
+    ) -> String {
+        match (&self.strategy, &self.choices, self.fake_data_type) {
+            (Some(StepPartStrategy::Choices), Some(choices), _) => {
                 choices.first().cloned().unwrap_or_default()
             }
+            (Some(StepPartStrategy::FakeData), _, Some(kind)) => fake_data.generate(kind),
             _ => self.content.clone(),
         }
     }

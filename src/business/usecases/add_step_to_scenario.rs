@@ -28,6 +28,7 @@ use crate::{
             ScenarioNotFoundError, StepNotFoundError, UnexpectedError,
             UserNotAllowedToWriteInProjectError, use_case_error,
         },
+        services::FakeDataGenerator,
         usecases::outputs::feature::FeatureDetailedOutput,
     },
     infrastructure::guards::AuthenticatedUserGuard,
@@ -45,6 +46,7 @@ pub struct AddStepToScenario {
     project_user_gateway: Arc<dyn ProjectUserGateway>,
     feature_gateway: Arc<dyn FeatureGateway>,
     step_gateway: Arc<dyn StepGateway>,
+    fake_data_generator: Arc<dyn FakeDataGenerator>,
 }
 
 use_case_error! {
@@ -122,7 +124,12 @@ impl AddStepToScenario {
         feature.ensure_is_draft()?;
         let scenario = feature.scenario(input.scenario_id)?;
         let step = self.retrieve_step(&project, input.step_id).await?;
-        let event = feature.add_step_to_scenario(&scenario, &step, &user);
+        let event = feature.add_step_to_scenario(
+            &scenario,
+            &step,
+            &user,
+            self.fake_data_generator.as_ref(),
+        );
         let feature = self.record(&event, input.feature_id).await?;
 
         Ok((&feature).into())

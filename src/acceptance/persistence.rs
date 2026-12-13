@@ -48,6 +48,14 @@ impl Persistence {
         }
     }
 
+    pub(crate) fn notifies_through_postgres(self) -> bool {
+        match self {
+            Self::InMemory => false,
+            #[cfg(feature = "sqlx-acceptance")]
+            Self::Sqlx => true,
+        }
+    }
+
     pub(crate) async fn empty(self) -> Result<(), String> {
         match self {
             Self::InMemory => in_memory::empty().await,

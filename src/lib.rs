@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod acceptance;
 mod database;
+mod feature_changes;
 mod wiring;
 
 pub mod business;
@@ -13,6 +14,10 @@ use crate::{
     business::entities::user::user_gateway::SqlxUserGateway,
     infrastructure::{auth::RequestContextBuilder, transaction::configure_postgres_transactions},
 };
+
+pub async fn relay_feature_changes() {
+    feature_changes::relay_postgres_notifications().await;
+}
 
 pub async fn apply_database_migrations() -> Result<(), sqlx::migrate::MigrateError> {
     database::apply_migrations().await

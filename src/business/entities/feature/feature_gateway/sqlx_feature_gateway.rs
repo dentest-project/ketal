@@ -1,4 +1,5 @@
 use crate::business::entities::project_user::ProjectUser;
+use crate::feature_changes::{CHANNEL, FeatureChange};
 use crate::{
     business::{
         entities::{
@@ -275,6 +276,15 @@ impl FeatureGateway for SqlxFeatureGateway {
             .bind(payload)
             .execute(&mut **connection)
             .await?;
+            announce_after_commit(
+                &mut connection,
+                &FeatureChange {
+                    feature_id: event.feature_id,
+                    event: event.name()?,
+                    author_id: event.author_id,
+                },
+            )
+            .await?;
 
             Ok(())
         })
@@ -329,6 +339,32 @@ pub(crate) async fn delete_features(
             .execute(&mut *connection)
             .await?;
     }
+    for id in ids {
+        announce_after_commit(
+            connection,
+            &FeatureChange {
+                feature_id: *id,
+                event: FeatureChange::DELETION.to_owned(),
+                author_id: None,
+            },
+        )
+        .await?;
+    }
+
+    Ok(())
+}
+
+async fn announce_after_commit(
+    connection: &mut PgConnection,
+    change: &FeatureChange,
+) -> Result<(), sqlx::Error> {
+    let change =
+        serde_json::to_string(change).map_err(|error| sqlx::Error::Encode(error.into()))?;
+    sqlx::query("SELECT pg_notify($1, $2)")
+        .bind(CHANNEL)
+        .bind(change)
+        .execute(connection)
+        .await?;
 
     Ok(())
 }

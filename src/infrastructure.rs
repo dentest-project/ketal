@@ -3,6 +3,7 @@ pub mod auth;
 pub mod communication;
 pub mod config;
 pub mod guards;
+pub mod live;
 #[cfg(not(test))]
 pub mod reactions;
 pub mod services;

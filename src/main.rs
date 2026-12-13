@@ -8,7 +8,11 @@ use axum::{
 use jsonrpc_usecase::axum as jsonrpc_axum;
 use ketal::{
     apply_database_migrations, build_service,
-    infrastructure::config::{cors_allowed_origin, server_bind_address},
+    infrastructure::{
+        config::{cors_allowed_origin, server_bind_address},
+        live,
+    },
+    relay_feature_changes,
 };
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
@@ -20,11 +24,14 @@ async fn main() {
         return;
     }
     let service = build_service().expect("service registration should succeed");
+    tokio::spawn(relay_feature_changes());
     let cors = CorsLayer::new()
         .allow_origin(cors_allowed_origin())
-        .allow_methods([Method::POST])
+        .allow_methods([Method::GET, Method::POST])
         .allow_headers([CONTENT_TYPE, AUTHORIZATION]);
-    let app = jsonrpc_axum::router(service).layer(cors);
+    let app = jsonrpc_axum::router(service.clone())
+        .merge(live::router(service))
+        .layer(cors);
     let bind_addr = server_bind_address();
     let listener = TcpListener::bind(&bind_addr)
         .await

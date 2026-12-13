@@ -2,6 +2,7 @@ mod answer;
 mod arguments;
 mod background;
 mod domain_model;
+mod follower;
 mod names;
 mod persistence;
 mod reactions;

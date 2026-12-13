@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use crate::business::entities::project::Project;
+use crate::business::entities::{project::Project, project_user::ProjectUser};
 use crate::business::{
     entities::{
         feature::feature_gateway::in_memory_feature_gateway::delete_feature_records,
@@ -154,6 +154,13 @@ impl PathGateway for InMemoryPathGateway {
 
             Ok(sub_folders)
         })
+    }
+
+    fn find_all_of_project_of<'a>(
+        &'a self,
+        member: &'a ProjectUser,
+    ) -> GatewayFuture<'a, Vec<Path>> {
+        self.find_all_of_project(&member.project)
     }
 
     fn find_all_of_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<Path>> {

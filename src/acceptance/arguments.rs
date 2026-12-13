@@ -1,4 +1,9 @@
-use super::{answer::camel_case, domain_model::DomainModel, names::Names, sentence::parts_of};
+use super::{
+    answer::camel_case,
+    domain_model::DomainModel,
+    names::Names,
+    sentence::{parts_of, template_of},
+};
 use serde_json::{Map, Value};
 
 const SPECIFICATION: &str = include_str!("../../openrpc.json");
@@ -46,6 +51,7 @@ impl<'a> Arguments<'a> {
                 }
                 "examples" => Some(("examples", examples_of(value)?)),
                 "table" => Some(("content", table_of(value))),
+                "table template" => Some(("extraParamTemplate", template_of(value))),
                 _ => None,
             };
             if let Some((name, value)) = special {

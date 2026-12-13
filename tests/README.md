@@ -23,7 +23,7 @@ docker compose -f tests/database/compose.yaml up -d --wait
 The container works as follows:
 
 - It runs Postgres 15 on port `55432`, with user `ketal`, password `ketal` and database `ketal_test`.
-- It loads `tests/database/schema.sql`, then applies every Ketal migration in `migrations/`, when it starts.
+- It applies every migration in `migrations/`, in order, when it starts.
 - It keeps its data in memory (`tmpfs`), so restarting it gives you a fresh database.
 
 ### 2. Point the tests to it
@@ -56,15 +56,6 @@ Before each scenario, the runtime empties every table with `DELETE`. Scenarios r
 docker compose -f tests/database/compose.yaml down
 ```
 
-## Refreshing the schema
-
-`tests/database/schema.sql` is a schema-only dump of the database after all the legacy Doctrine migrations have run. The Ketal migrations in `migrations/` are applied on top of it. Refresh the dump whenever a Doctrine migration is added:
-
-1. Migrate a fresh development database with `php bin/console doctrine:migrations:migrate` in `api/`.
-2. Dump its schema, replacing `<database container>` with the name of that database's container:
-
-```bash
-docker exec <database container> pg_dump -U dentest --schema-only --no-owner --no-privileges --exclude-table=doctrine_migration_versions dentest > tests/database/schema.sql
-```
+## Adding a table
 
 If a migration adds a table, also add it to `TABLES_FROM_DEPENDENTS_TO_DEPENDENCIES` in `src/acceptance/persistence/sqlx.rs`. A table must come before the tables it references.

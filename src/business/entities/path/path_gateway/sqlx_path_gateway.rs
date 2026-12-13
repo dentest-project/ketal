@@ -1,5 +1,5 @@
 use super::{GatewayFuture, PathGateway, PathGatewayError};
-use crate::business::entities::project::Project;
+use crate::business::entities::{project::Project, project_user::ProjectUser};
 use crate::{
     business::{
         entities::{feature::feature_gateway::sqlx_feature_gateway::delete_features, path::Path},
@@ -61,6 +61,13 @@ impl PathGateway for SqlxPathGateway {
 
             Ok(ids.iter().filter_map(|id| folders.remove(id)).collect())
         })
+    }
+
+    fn find_all_of_project_of<'a>(
+        &'a self,
+        member: &'a ProjectUser,
+    ) -> GatewayFuture<'a, Vec<Path>> {
+        self.find_all_of_project(&member.project)
     }
 
     fn find_all_of_project<'a>(&'a self, project: &'a Project) -> GatewayFuture<'a, Vec<Path>> {

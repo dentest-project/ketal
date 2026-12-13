@@ -68,6 +68,34 @@ impl Path {
         std::iter::successors(Some(self), |folder| folder.parent.as_deref())
     }
 
+    pub(crate) fn pullable_among(folders: &[Path]) -> Vec<&Path> {
+        let mut pullable: Vec<&Path> = folders
+            .iter()
+            .filter(|folder| folder.parent.is_some())
+            .filter(|folder| !folders.iter().any(|other| other.is_inside(folder)))
+            .collect();
+        pullable.sort_by_key(|folder| folder.slug_path());
+
+        pullable
+    }
+
+    fn is_inside(&self, folder: &Path) -> bool {
+        self.parent
+            .as_deref()
+            .is_some_and(|parent| parent.id == folder.id)
+    }
+
+    fn slug_path(&self) -> String {
+        let mut slugs: Vec<&str> = self
+            .lineage()
+            .filter(|folder| folder.parent.is_some())
+            .map(|folder| folder.slug.as_str())
+            .collect();
+        slugs.reverse();
+
+        format!("/{}", slugs.join("/"))
+    }
+
     fn root(&self) -> &Path {
         self.lineage().last().unwrap_or(self)
     }

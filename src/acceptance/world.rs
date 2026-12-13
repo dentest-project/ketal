@@ -2,6 +2,7 @@ use super::{
     answer::Answer,
     arguments::Arguments,
     background::{Background, Gateways},
+    follower::Follower,
     names::Names,
     persistence::Persistence,
     reactions::Reactions,
@@ -14,13 +15,14 @@ use crate::{
         entities::user::{User, user_gateway::UserGateway},
         error::GatewayError,
     },
+    feature_changes::relay_postgres_notifications,
     infrastructure::transaction::{TransactionError, run_in_transaction},
     wiring,
 };
 use cucumber::World;
 use jsonrpc_usecase::JsonRpcService;
 use serde_json::Value;
-use std::{fmt, sync::Arc};
+use std::{collections::HashMap, fmt, sync::Arc};
 use uuid::Uuid;
 
 #[derive(World)]
@@ -35,6 +37,7 @@ pub(crate) struct AcceptanceWorld {
     names: Names,
     actor: Option<String>,
     last_call: Option<UseCaseCall>,
+    followers: HashMap<String, Follower>,
 }
 
 impl fmt::Debug for AcceptanceWorld {
@@ -87,6 +90,7 @@ impl AcceptanceWorld {
             names: Names::default(),
             actor: None,
             last_call: None,
+            followers: HashMap::new(),
         })
     }
 
@@ -133,6 +137,27 @@ impl AcceptanceWorld {
         self.last_call = Some(call);
 
         Ok(())
+    }
+
+    pub(crate) async fn follow(&mut self, actor: String, feature: &str) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+        if self.persistence.notifies_through_postgres() {
+            relay_postgres_notifications().await;
+        }
+        let feature_id = self.names.identifier_of(feature)?;
+        let follower = Follower::start(self.service.clone(), actor.clone(), feature_id).await;
+        self.followers.insert(actor, follower);
+
+        Ok(())
+    }
+
+    pub(crate) fn follower(&mut self, actor: &str) -> Result<(&mut Follower, &Names), String> {
+        let follower = self
+            .followers
+            .get_mut(actor)
+            .ok_or_else(|| format!("{actor} follows no feature"))?;
+
+        Ok((follower, &self.names))
     }
 
     pub(crate) fn last_call(&self) -> Result<&UseCaseCall, String> {

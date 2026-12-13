@@ -10,14 +10,17 @@ pub use step_builder::{StepBuilder, StepPartBuilder};
 pub mod step_part;
 pub mod step_table_column;
 pub use step_part::StepPart;
-pub use step_table_column::StepTableColumn;
+pub use step_table_column::{StepTableColumn, StepTableColumnStrategy};
 
 use super::{
     feature::{StepAdverb, StepParameter},
     project::Project,
     tag::Tag,
 };
-use crate::business::error::{StepNotFoundError, StepPartUsedInScenariosError};
+use crate::business::{
+    error::{StepNotFoundError, StepPartUsedInScenariosError},
+    services::FakeDataGenerator,
+};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use uuid::Uuid;
@@ -134,7 +137,10 @@ impl Step {
         }
     }
 
-    pub(crate) fn default_parameters(&self) -> Vec<StepParameter> {
+    pub(crate) fn default_parameters(
+        &self,
+        fake_data: &dyn FakeDataGenerator,
+    ) -> Vec<StepParameter> {
         let mut parameters: Vec<StepParameter> = self
             .parts
             .iter()
@@ -142,7 +148,7 @@ impl Step {
             .map(|part| StepParameter::Inline {
                 id: Uuid::new_v4(),
                 step_part_id: part.id,
-                content: part.default_content(),
+                content: part.default_content(fake_data),
             })
             .collect();
         match self.extra_param_type {
@@ -151,19 +157,19 @@ impl Step {
                 id: Uuid::new_v4(),
                 content: String::new(),
             }),
-            StepExtraParamType::Table => parameters.push(self.default_table()),
+            StepExtraParamType::Table => parameters.push(self.default_table(fake_data)),
         }
 
         parameters
     }
 
-    fn default_table(&self) -> StepParameter {
+    fn default_table(&self, fake_data: &dyn FakeDataGenerator) -> StepParameter {
         let content = match &self.extra_param_template {
             Some(columns) => vec![
                 columns.iter().map(|column| column.header.clone()).collect(),
                 columns
                     .iter()
-                    .map(StepTableColumn::default_content)
+                    .map(|column| column.default_content(fake_data))
                     .collect(),
             ],
             None => vec![vec![String::new(); 2]; 2],

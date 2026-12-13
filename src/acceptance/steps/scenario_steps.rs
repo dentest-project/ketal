@@ -1,7 +1,7 @@
 use crate::acceptance::world::AcceptanceWorld;
 use cucumber::given;
 
-#[given(regex = r#"^the project "(.+)" has the (given|when|then) step "(.+)"$"#)]
+#[given(regex = r#"^the project "(.+)" has the (given|when|then) step "([^"]+)"$"#)]
 async fn has_step(
     world: &mut AcceptanceWorld,
     project: String,
@@ -11,7 +11,7 @@ async fn has_step(
     world
         .background()
         .await?
-        .create_step(&project, &kind, &sentence, "none")
+        .create_step(&project, &kind, &sentence, "none", None)
         .await
 }
 
@@ -28,6 +28,23 @@ async fn has_step_with_extra_parameter(
     world
         .background()
         .await?
-        .create_step(&project, &kind, &sentence, &extra_parameter)
+        .create_step(&project, &kind, &sentence, &extra_parameter, None)
+        .await
+}
+
+#[given(
+    regex = r#"^the project "(.+)" has the (given|when|then) step "(.+)" with the table template "(.+)"$"#
+)]
+async fn has_step_with_table_template(
+    world: &mut AcceptanceWorld,
+    project: String,
+    kind: String,
+    sentence: String,
+    template: String,
+) -> Result<(), String> {
+    world
+        .background()
+        .await?
+        .create_step(&project, &kind, &sentence, "table", Some(&template))
         .await
 }

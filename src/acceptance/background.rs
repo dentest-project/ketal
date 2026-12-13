@@ -1,7 +1,7 @@
 use super::{
     domain_model::{DomainModel, snake_cased},
     names::Names,
-    sentence::parts_of,
+    sentence::{parts_of, template_of},
     world::remember_names,
 };
 use crate::{
@@ -289,7 +289,12 @@ impl<'a> Background<'a> {
         let step = self.step(sentence).await?;
         self.record_on_feature(feature, |feature, author| {
             let scenario = feature.scenario(scenario_id).map_err(failed)?;
-            Ok(feature.add_step_to_scenario(&scenario, &step, author))
+            Ok(feature.add_step_to_scenario(
+                &scenario,
+                &step,
+                author,
+                wiring::fake_data_generator().as_ref(),
+            ))
         })
         .await
     }
@@ -362,8 +367,13 @@ impl<'a> Background<'a> {
         kind: &str,
         sentence: &str,
         extra_parameter: &str,
+        template: Option<&str>,
     ) -> Result<(), String> {
         let project = self.project(project).await?;
+        let template = template
+            .map(|template| serde_json::from_value(template_of(template)))
+            .transpose()
+            .map_err(|error| format!("The table template is unreadable: {error}"))?;
         let parts = parts_of(sentence)?
             .into_iter()
             .map(|part| {
@@ -380,6 +390,7 @@ impl<'a> Background<'a> {
             .of_type(choice(kind)?)
             .with_parts(parts)
             .with_extra_param_type(choice(extra_parameter)?)
+            .with_extra_param_template(template)
             .build();
         stored(self.gateways.steps.save(&step)).await?;
         self.names.remember(sentence, step.id());

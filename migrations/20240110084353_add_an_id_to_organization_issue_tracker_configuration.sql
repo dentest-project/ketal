@@ -1,0 +1,4 @@
+ALTER TABLE organization_issue_tracker_configuration DROP CONSTRAINT organization_issue_tracker_configuration_pkey;
+ALTER TABLE organization_issue_tracker_configuration ADD id UUID NOT NULL;
+CREATE UNIQUE INDEX UNIQ_C17D40932C8A3DE99B6F4E ON organization_issue_tracker_configuration (organization_id, issue_tracker);
+ALTER TABLE organization_issue_tracker_configuration ADD PRIMARY KEY (id);

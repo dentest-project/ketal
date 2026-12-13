@@ -1,6 +1,10 @@
 use crate::business::error::{GatewayError, UnexpectedError};
 use serde::{Serialize, de::DeserializeOwned};
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{
+    PgPool,
+    migrate::{Migrate, MigrateError, Migrator},
+    postgres::PgPoolOptions,
+};
 use std::sync::LazyLock;
 
 #[cfg(not(test))]
@@ -28,8 +32,50 @@ pub(crate) fn shared_pg_pool() -> &'static PgPool {
     &SHARED_PG_POOL
 }
 
-pub(crate) async fn apply_migrations() -> Result<(), sqlx::migrate::MigrateError> {
-    sqlx::migrate!("./migrations").run(shared_pg_pool()).await
+pub(crate) async fn apply_migrations() -> Result<(), MigrateError> {
+    let migrator = sqlx::migrate!("./migrations");
+
+    record_migrations_already_run_by_doctrine(&migrator).await?;
+    migrator.run(shared_pg_pool()).await
+}
+
+async fn record_migrations_already_run_by_doctrine(
+    migrator: &Migrator,
+) -> Result<(), MigrateError> {
+    let mut connection = shared_pg_pool().acquire().await?;
+    let doctrine_ran_migrations: bool =
+        sqlx::query_scalar("SELECT to_regclass('doctrine_migration_versions') IS NOT NULL")
+            .fetch_one(&mut *connection)
+            .await?;
+
+    if !doctrine_ran_migrations {
+        return Ok(());
+    }
+
+    let doctrine_versions: Vec<i64> = sqlx::query_scalar(
+        "SELECT CAST(SUBSTRING(version FROM 'Version([0-9]+)$') AS BIGINT) FROM doctrine_migration_versions",
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+
+    connection.ensure_migrations_table().await?;
+
+    for migration in migrator
+        .iter()
+        .filter(|migration| doctrine_versions.contains(&migration.version))
+    {
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES ($1, $2, TRUE, $3, 0) ON CONFLICT (version) DO NOTHING",
+        )
+        .bind(migration.version)
+        .bind(migration.description.as_ref())
+        .bind(migration.checksum.as_ref())
+        .execute(&mut *connection)
+        .await?;
+    }
+
+    Ok(())
 }
 
 impl From<sqlx::Error> for GatewayError {
@@ -39,6 +85,7 @@ impl From<sqlx::Error> for GatewayError {
 }
 
 pub(crate) fn gateway_error_from(error: sqlx::Error) -> GatewayError {
+    eprintln!("The database failed: {error}");
     GatewayError::new(error.to_string())
 }
 

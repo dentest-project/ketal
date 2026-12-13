@@ -3,7 +3,10 @@ use crate::business::{
     entities::{feature::Feature, project::Project},
     usecases::outputs::{
         feature::FeatureSummaryOutput,
-        path::{FolderDetailedOutput, FolderParentOutput, FolderTreeOutput, PathListItemOutput},
+        path::{
+            FolderDetailedOutput, FolderParentOutput, FolderTreeOutput, PathListItemOutput,
+            PulledFolderOutput,
+        },
         project::ProjectSummaryOutput,
     },
 };
@@ -101,5 +104,13 @@ fn folder_tree(folder: &Path, folders: &[Path]) -> FolderTreeOutput {
             .into_iter()
             .map(|sub_folder| folder_tree(sub_folder, folders))
             .collect(),
+    }
+}
+
+impl From<&Path> for PulledFolderOutput {
+    fn from(folder: &Path) -> Self {
+        Self {
+            path: folder.slug_path(),
+        }
     }
 }

@@ -24,6 +24,7 @@ use crate::business::{
     error::{FeatureAlreadyExistsError, GatewayError, UnexpectedError},
     in_memory_database::InMemoryDatabase,
 };
+use crate::feature_changes::{FeatureChange, announce};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -46,6 +47,13 @@ pub(crate) fn delete_feature_records(
         .features
         .lock()?
         .retain(|id, _| !feature_ids.contains(id));
+    for feature_id in feature_ids {
+        announce(FeatureChange {
+            feature_id: *feature_id,
+            event: FeatureChange::DELETION.to_owned(),
+            author_id: None,
+        });
+    }
 
     Ok(())
 }
@@ -257,6 +265,11 @@ impl FeatureGateway for InMemoryFeatureGateway {
                 .feature_events
                 .lock()?
                 .insert(event.id, event.clone());
+            announce(FeatureChange {
+                feature_id: event.feature_id,
+                event: event.name()?,
+                author_id: event.author_id,
+            });
 
             Ok(())
         })

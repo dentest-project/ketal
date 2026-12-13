@@ -43,6 +43,21 @@ Feature: Create a step
       | type | extra param type | parts                    | parts' fake data type |
       | when | table            | I fill the form with, name | nothing, full name    |
 
+  Scenario: A table template describes each column of the table
+    Given I am signed in as Alice
+    When I want to create a step with:
+      | project          | Rocket                                                        |
+      | type             | given                                                         |
+      | extra param type | table                                                         |
+      | sentence         | these people exist                                            |
+      | table template   | name, role: admin \| member, email ~ email, line ~ row index |
+      | tags             | nothing                                                       |
+    And I want to list the project steps with:
+      | project | Rocket |
+    Then the answer lists:
+      | parts              | extra param template' header | extra param template' strategy      |
+      | these people exist | name, role, email, line      | free, choices, fake data, row index |
+
   Scenario: The tags must belong to the project
     Given I am signed in as Alice
     When I want to create a step with:

@@ -55,6 +55,7 @@ pub mod move_scenario_up;
 pub mod move_step_in_scenario;
 pub mod outputs;
 pub mod pull_features;
+pub mod pull_folders;
 pub mod regenerate_my_pull_token;
 pub mod register;
 pub mod remodel_domain_entity;

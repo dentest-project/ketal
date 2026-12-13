@@ -1,0 +1,1 @@
+ALTER TABLE path ADD summary TEXT NOT NULL DEFAULT '';
