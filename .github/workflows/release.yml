@@ -48,7 +48,21 @@ jobs:
 
       - name: Build release binary
         if: steps.validate.outputs.skip != 'true'
-        run: cargo build --release --locked --target "${{ steps.validate.outputs.target }}" --bin ketal
+        env:
+          CFLAGS_x86_64_unknown_linux_musl: -march=x86-64 -mtune=generic
+          RUSTFLAGS: -C target-cpu=x86-64
+        run: |
+          musl-gcc -Q --help=target | grep -E '^\s+-march='
+          cargo build --release --locked --target "${{ steps.validate.outputs.target }}" --bin ketal
+
+      - name: Check the binary runs on CPUs without AVX2
+        if: steps.validate.outputs.skip != 'true'
+        run: |
+          binary="target/${{ steps.validate.outputs.target }}/release/ketal"
+          if objdump -d --no-show-raw-insn "$binary" | awk '/<ring_core_.*__x25519_ge_scalarmult_base>:/ {inside=1; next} /^$/ {inside=0} inside && /ymm/ {found=1} END {exit !found}'; then
+            echo "ring's portable C code uses AVX2 instructions"
+            exit 1
+          fi
 
       - name: Prepare release asset
         if: steps.validate.outputs.skip != 'true'
