@@ -67,7 +67,7 @@
     {
       "name": "AddStepToScenario",
       "summary": "Add a step of the project to a scenario.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The step goes after the steps of its kind and before the following kinds. It opens with its own adverb when it is the first of its kind, and with \"and\" otherwise. Its parameters start with their first choice or their name, its text is empty and its table follows its template.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The step goes after the steps of its kind and before the following kinds. It opens with its own adverb when it is the first of its kind, and with \"and\" otherwise. Its parameters start with their name or their first choice, and with generated values when they are made of fake data. Its text is empty. Its table gets the header of its template and a first row, where fake data columns get generated values and a row index column gets 1.",
       "params": [
         {
           "name": "featureId",
