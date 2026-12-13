@@ -5,8 +5,9 @@ edition = "2024"
 
 [dependencies]
 argon2 = "0.5"
-aws-config = "1"
-aws-sdk-sesv2 = "1"
+aws-config = { version = "1", default-features = false, features = ["rt-tokio", "credentials-process", "sso"] }
+aws-sdk-sesv2 = { version = "1", default-features = false, features = ["sigv4a", "rt-tokio"] }
+aws-smithy-http-client = { version = "1", features = ["rustls-ring"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "form", "query"] }
 base64 = "0.22"
 bcrypt = "0.19.3"

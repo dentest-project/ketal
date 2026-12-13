@@ -5,6 +5,10 @@ use aws_sdk_sesv2::{
     Client,
     types::{Body, Content, Destination, EmailContent, Message},
 };
+use aws_smithy_http_client::{
+    Builder,
+    tls::{Provider, rustls_provider::CryptoMode},
+};
 
 const CHARSET: &str = "UTF-8";
 const FROM_EMAIL_ADDRESS: &str = "Dentest <noreply@dentest.tech>";
@@ -56,7 +60,13 @@ impl Sender for SesSender {
         let plain = mail.plain();
 
         Box::pin(async move {
-            let config = aws_config::load_defaults(BehaviorVersion::latest()).await;
+            let http_client = Builder::new()
+                .tls_provider(Provider::Rustls(CryptoMode::Ring))
+                .build_https();
+            let config = aws_config::defaults(BehaviorVersion::latest())
+                .http_client(http_client)
+                .load()
+                .await;
             let client = Client::new(&config);
 
             client
