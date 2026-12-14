@@ -2,7 +2,7 @@
   "openrpc": "1.3.2",
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
-    "version": "0.18.1"
+    "version": "0.19.0"
   },
   "methods": [
     {
@@ -1337,7 +1337,7 @@
     {
       "name": "CreateStep",
       "summary": "Create a step.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The parts form the sentence of the step, in the given order, and the tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project. The parts form the sentence of the step, in the given order, and the tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate. A part or table template column that is a fixture element must point at a property or an association of a domain entity of the project.",
       "params": [
         {
           "name": "projectId",
@@ -1428,6 +1428,10 @@
         {
           "code": 20090,
           "message": "FakeDataWithoutKind"
+        },
+        {
+          "code": 20091,
+          "message": "FixtureElementNotFound"
         },
         {
           "code": 20018,
@@ -2225,7 +2229,7 @@
     {
       "name": "FillInlineParameter",
       "summary": "Fill a parameter of a step in a scenario.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. A parameter that is a fixture element can show a fixture the feature uses instead of a content: it then follows the value of that fixture, or the names of the fixtures it links to for an association.",
       "params": [
         {
           "name": "featureId",
@@ -2253,9 +2257,24 @@
         },
         {
           "name": "content",
-          "required": true,
+          "required": false,
           "schema": {
             "type": "string"
+          }
+        },
+        {
+          "name": "fixtureId",
+          "required": false,
+          "schema": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       ],
@@ -2295,6 +2314,14 @@
           "message": "StepParameterNotFound"
         },
         {
+          "code": 20092,
+          "message": "FixtureNotUsedInFeature"
+        },
+        {
+          "code": 20094,
+          "message": "FixtureNotSuitedToParameter"
+        },
+        {
           "code": 20002,
           "message": "GatewayError"
         },
@@ -2307,7 +2334,7 @@
     {
       "name": "FillTableParameter",
       "summary": "Fill the table of a step in a scenario.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The cells of a table template column that is a fixture element can show fixtures the feature uses: each then follows the value of its fixture.",
       "params": [
         {
           "name": "featureId",
@@ -2351,6 +2378,16 @@
           "schema": {
             "type": "boolean"
           }
+        },
+        {
+          "name": "fixtureCells",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureCell"
+            }
+          }
         }
       ],
       "result": {
@@ -2387,6 +2424,14 @@
         {
           "code": 20059,
           "message": "StepParameterNotFound"
+        },
+        {
+          "code": 20092,
+          "message": "FixtureNotUsedInFeature"
+        },
+        {
+          "code": 20094,
+          "message": "FixtureNotSuitedToParameter"
         },
         {
           "code": 20002,
@@ -4949,7 +4994,7 @@
     {
       "name": "RewriteStep",
       "summary": "Rewrite a step.",
-      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the step. The parts, tags and table template of the step are replaced; its type and extra parameter type stay. A part keeps its identifier when it is sent with it, and a part that a scenario uses as a parameter cannot be removed. The tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the step. The parts, tags and table template of the step are replaced; its type and extra parameter type stay. A part keeps its identifier when it is sent with it, and a part that a scenario uses as a parameter cannot be removed. The tags must belong to the project. A part or table template column made of fake data must say which kind of data to generate. A part or table template column that is a fixture element must point at a property or an association of a domain entity of the project.",
       "params": [
         {
           "name": "stepId",
@@ -5016,6 +5061,10 @@
         {
           "code": 20090,
           "message": "FakeDataWithoutKind"
+        },
+        {
+          "code": 20091,
+          "message": "FixtureElementNotFound"
         },
         {
           "code": 20018,
@@ -5485,6 +5534,69 @@
         {
           "code": 20014,
           "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "StopUsingFixtureInFeature",
+      "summary": "Stop using a fixture in a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The parameters that showed the fixture keep their value as plain content.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "fixtureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20092,
+          "message": "FixtureNotUsedInFeature"
         },
         {
           "code": 20002,
@@ -6210,6 +6322,73 @@
       ]
     },
     {
+      "name": "UseFixtureInFeature",
+      "summary": "Use a fixture in a feature.",
+      "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The fixture must belong to the project. The fixtures it is linked to are used before it, unless the feature already uses them. The fixtures a feature uses are written first in its background, one given step per domain entity with a table of their values.",
+      "params": [
+        {
+          "name": "featureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "fixtureId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/FeatureDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20018,
+          "message": "UserNotAllowedToWriteInProject"
+        },
+        {
+          "code": 20016,
+          "message": "FeatureNotFound"
+        },
+        {
+          "code": 20049,
+          "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20045,
+          "message": "DomainFixtureNotFound"
+        },
+        {
+          "code": 20093,
+          "message": "FixtureAlreadyUsedInFeature"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "WhoAmI",
       "summary": "Return the currently authenticated user.",
       "params": [],
@@ -6915,7 +7094,8 @@
           "folder",
           "tags",
           "issues",
-          "scenarios"
+          "scenarios",
+          "fixtureTables"
         ],
         "properties": {
           "id": {
@@ -6958,6 +7138,77 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ScenarioOutput"
+            }
+          },
+          "fixtureTables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFixtureTableOutput"
+            }
+          }
+        }
+      },
+      "FeatureFixtureTableOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entity",
+          "sentence",
+          "columns",
+          "fixtures"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/DomainEntitySummaryOutput"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "fixtures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "values"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         }
@@ -7057,6 +7308,62 @@
               "draft",
               "ready_to_dev",
               "live"
+            ]
+          }
+        }
+      },
+      "FixtureCell": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "column",
+          "fixtureId"
+        ],
+        "description": "A cell of a table that shows the value of a fixture.",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fixtureId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FixtureElement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entityId",
+          "memberId"
+        ],
+        "description": "A property or an association of a domain entity, whose value a fixture gives. An association gives the name of the linked fixture, or one of its properties when targetPropertyId is set.",
+        "properties": {
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The identifier of a property or of an association of the entity."
+          },
+          "targetPropertyId": {
+            "description": "Only with an association: the identifier of a property of the entity the association leads to. The value is then that property of the linked fixture instead of its name.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }
@@ -8235,7 +8542,8 @@
               "type",
               "id",
               "content",
-              "stepPart"
+              "stepPart",
+              "fixtureId"
             ],
             "properties": {
               "type": {
@@ -8263,6 +8571,17 @@
                     "format": "uuid"
                   }
                 }
+              },
+              "fixtureId": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           },
@@ -8298,7 +8617,8 @@
               "id",
               "content",
               "headerRow",
-              "headerColumn"
+              "headerColumn",
+              "fixtureCells"
             ],
             "properties": {
               "type": {
@@ -8325,6 +8645,12 @@
               },
               "headerColumn": {
                 "type": "boolean"
+              },
+              "fixtureCells": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FixtureCell"
+                }
               }
             }
           }
@@ -8369,7 +8695,8 @@
                 "enum": [
                   "free",
                   "choices",
-                  "fake_data"
+                  "fake_data",
+                  "fixture_element"
                 ]
               },
               {
@@ -8416,6 +8743,16 @@
                 "type": "null"
               }
             ]
+          },
+          "fixtureElement": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FixtureElement"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8429,7 +8766,8 @@
           "priority",
           "strategy",
           "choices",
-          "fakeDataType"
+          "fakeDataType",
+          "fixtureElement"
         ],
         "properties": {
           "id": {
@@ -8456,7 +8794,8 @@
                 "enum": [
                   "free",
                   "choices",
-                  "fake_data"
+                  "fake_data",
+                  "fixture_element"
                 ]
               },
               {
@@ -8503,6 +8842,16 @@
                 "type": "null"
               }
             ]
+          },
+          "fixtureElement": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FixtureElement"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8523,7 +8872,8 @@
               "free",
               "choices",
               "fake_data",
-              "row_index"
+              "row_index",
+              "fixture_element"
             ]
           },
           "choices": {
@@ -8551,6 +8901,9 @@
               "longitude",
               "url"
             ]
+          },
+          "fixtureElement": {
+            "$ref": "#/components/schemas/FixtureElement"
           }
         }
       },

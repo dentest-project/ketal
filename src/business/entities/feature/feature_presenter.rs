@@ -1,9 +1,13 @@
-use super::{Feature, FeatureIssue, FeatureWriting, Scenario, ScenarioStep, StepParameter};
+use super::{
+    Feature, FeatureFixtureTable, FeatureIssue, FeatureWriting, Scenario, ScenarioStep,
+    StepParameter,
+};
 use crate::business::usecases::outputs::{
+    domain_entity::DomainEntitySummaryOutput,
     feature::{
-        ExampleOutput, FeatureDetailedOutput, FeatureIssueOutput, FeatureSummaryOutput,
-        PulledFeatureOutput, ScenarioOutput, ScenarioStepOutput, StepParameterOutput,
-        StepPartReferenceOutput,
+        ExampleOutput, FeatureDetailedOutput, FeatureFixtureColumnOutput, FeatureFixtureOutput,
+        FeatureFixtureTableOutput, FeatureIssueOutput, FeatureSummaryOutput, PulledFeatureOutput,
+        ScenarioOutput, ScenarioStepOutput, StepParameterOutput, StepPartReferenceOutput,
     },
     tag::TagOutput,
 };
@@ -46,6 +50,11 @@ impl From<&Feature> for FeatureDetailedOutput {
                 .map(FeatureIssueOutput::from)
                 .collect(),
             scenarios: feature.scenarios.iter().map(ScenarioOutput::from).collect(),
+            fixture_tables: feature
+                .fixture_tables()
+                .iter()
+                .map(FeatureFixtureTableOutput::from)
+                .collect(),
         }
     }
 }
@@ -103,12 +112,14 @@ impl From<&StepParameter> for StepParameterOutput {
                 id,
                 step_part_id,
                 content,
+                fixture_id,
             } => Self::Inline {
                 id: id.to_string(),
                 content: content.clone(),
                 step_part: StepPartReferenceOutput {
                     id: step_part_id.to_string(),
                 },
+                fixture_id: fixture_id.map(|fixture_id| fixture_id.to_string()),
             },
             StepParameter::Multiline { id, content } => Self::Multiline {
                 id: id.to_string(),
@@ -119,12 +130,53 @@ impl From<&StepParameter> for StepParameterOutput {
                 content,
                 header_row,
                 header_column,
+                fixture_cells,
             } => Self::Table {
                 id: id.to_string(),
                 content: content.clone(),
                 header_row: *header_row,
                 header_column: *header_column,
+                fixture_cells: fixture_cells.clone(),
             },
+        }
+    }
+}
+
+impl From<&FeatureFixtureTable<'_>> for FeatureFixtureTableOutput {
+    fn from(table: &FeatureFixtureTable<'_>) -> Self {
+        let shown = table.fixtures.first();
+
+        Self {
+            entity: DomainEntitySummaryOutput {
+                id: shown
+                    .map(|fixture| fixture.entity_id.to_string())
+                    .unwrap_or_default(),
+                name: shown
+                    .map(|fixture| fixture.entity_name.clone())
+                    .unwrap_or_default(),
+            },
+            sentence: table.sentence(),
+            columns: shown
+                .iter()
+                .flat_map(|fixture| &fixture.elements)
+                .map(|element| FeatureFixtureColumnOutput {
+                    id: element.member_id.to_string(),
+                    name: element.name.clone(),
+                })
+                .collect(),
+            fixtures: table
+                .fixtures
+                .iter()
+                .map(|fixture| FeatureFixtureOutput {
+                    id: fixture.id.to_string(),
+                    name: fixture.name.clone(),
+                    values: fixture
+                        .elements
+                        .iter()
+                        .map(|element| element.value.clone())
+                        .collect(),
+                })
+                .collect(),
         }
     }
 }

@@ -1,6 +1,8 @@
 Feature: Pull features
   Members allowed to pull a project get its features written in Gherkin with their pull token,
-  to use them in their code base. Draft features are left out.
+  to use them in their code base. Draft features are left out. The fixtures a feature uses open
+  its background: one given step per entity, with a table giving the name of each fixture and
+  the value of each of its properties and associations.
 
   Background:
     Given these people are registered:
@@ -99,6 +101,72 @@ Feature: Pull features
             | username |
             | alice    |
             | bob      |
+
+      ```
+
+  Scenario: The fixtures a feature uses open its background
+    Given the project "Rocket" has the domain entity "Dentist" with the properties "surname: string"
+    And the project "Rocket" has the domain entity "Patient" with the properties "email: string; age: integer?" and the associations "dentist: one Dentist as patients: many"
+    And the domain entity "Dentist" has the fixture "Dr Martin" with the values "surname = Martin"
+    And the domain entity "Patient" has the fixture "Ada" with the values "email = ada@example.com; age = 36" and the links "dentist = Dr Martin"
+    And the domain entity "Patient" has the fixture "Grace" with the values "email = grace@example.com" and the links "dentist = Dr Martin"
+    And the project "Rocket" has the when step "the patient {address from Patient's email} books a visit"
+    And "Home" has the scenario "Booking a visit"
+    And the scenario "Booking a visit" of "Home" uses the step "the patient {address from Patient's email} books a visit"
+    And the feature "Sign out" uses the fixture "Dr Martin"
+    And "Sign out" has the scenario "Common steps"
+    And the scenario "Common steps" of "Sign out" is the background
+    And the scenario "Common steps" of "Sign out" uses the step "I am signed in as {username}"
+    And the feature "Home" uses the fixture "Dr Martin"
+    And the feature "Home" uses the fixture "Ada"
+    And the feature "Home" uses the fixture "Grace"
+    And I am signed in as Bob
+    When I want to fill the inline parameter with:
+      | feature       | Home                                     |
+      | scenario step | When the patient {address} books a visit |
+      | step part     | address                                  |
+      | fixture       | Grace                                    |
+    And I want to mark the feature ready to dev with:
+      | feature | Sign out |
+    And I want to mark the feature ready to dev with:
+      | feature | Home |
+    And I want to reveal my pull token with:
+      | project | Rocket |
+    And I want to pull the features with:
+      | pull token               | pull token 1 |
+      | inline parameter wrapper | "            |
+    Then the feature of the listed item with the path "/home.feature" reads:
+      ```
+      Feature: Home
+        As an <actor>
+        I want to <action>
+        So that <consequence>
+
+        Background:
+          Given there are the following dentists
+            | Dentist   | surname |
+            | Dr Martin | Martin  |
+          And there are the following patients
+            | Patient | email             | age | dentist   |
+            | Ada     | ada@example.com   | 36  | Dr Martin |
+            | Grace   | grace@example.com |     | Dr Martin |
+
+        Scenario: Booking a visit
+          When the patient "grace@example.com" books a visit
+
+      ```
+    And the feature of the listed item with the path "/accounts/sign-out.feature" reads:
+      ```
+      Feature: Sign out
+        As an <actor>
+        I want to <action>
+        So that <consequence>
+
+        Background:
+          Given there are the following dentists
+            | Dentist   | surname |
+            | Dr Martin | Martin  |
+          And I am signed in as "username"
 
       ```
 

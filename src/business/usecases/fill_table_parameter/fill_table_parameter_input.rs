@@ -1,3 +1,4 @@
+use crate::business::entities::feature::FixtureCell;
 use jsonrpc_usecase::UseCaseInput;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -9,4 +10,6 @@ pub struct FillTableParameterInput {
     pub content: Vec<Vec<String>>,
     pub header_row: bool,
     pub header_column: bool,
+    #[serde(default)]
+    pub fixture_cells: Vec<FixtureCell>,
 }

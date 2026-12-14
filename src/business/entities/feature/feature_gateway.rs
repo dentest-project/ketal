@@ -10,6 +10,8 @@ use super::{Feature, FeatureEvent};
 use crate::business::entities::project_user::ProjectUser;
 use crate::business::{
     entities::{
+        domain_entity::domain_entity_gateway::DomainEntityGatewayError,
+        domain_fixture::domain_fixture_gateway::DomainFixtureGatewayError,
         path::{Path, path_gateway::PathGatewayError},
         project::{Project, project_gateway::ProjectGatewayError},
         step::{Step, step_gateway::StepGatewayError},
@@ -46,6 +48,26 @@ impl From<ProjectGatewayError> for FeatureGatewayError {
             ProjectGatewayError::ProjectAlreadyExists(_) => UnexpectedError.into(),
             ProjectGatewayError::Gateway(error) => error.into(),
             ProjectGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
+
+impl From<DomainEntityGatewayError> for FeatureGatewayError {
+    fn from(error: DomainEntityGatewayError) -> Self {
+        match error {
+            DomainEntityGatewayError::DomainEntityAlreadyExists(_) => UnexpectedError.into(),
+            DomainEntityGatewayError::Gateway(error) => error.into(),
+            DomainEntityGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
+
+impl From<DomainFixtureGatewayError> for FeatureGatewayError {
+    fn from(error: DomainFixtureGatewayError) -> Self {
+        match error {
+            DomainFixtureGatewayError::DomainFixtureAlreadyExists(_) => UnexpectedError.into(),
+            DomainFixtureGatewayError::Gateway(error) => error.into(),
+            DomainFixtureGatewayError::Unexpected(error) => error.into(),
         }
     }
 }

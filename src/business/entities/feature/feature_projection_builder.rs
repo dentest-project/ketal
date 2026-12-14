@@ -1,9 +1,12 @@
 use super::{
-    Feature, FeatureEvent, FeatureEventProcessor, events::*,
+    Feature, FeatureEvent, FeatureEventProcessor, FeatureFixture, events::*,
     feature_event_processor::FeatureProjection,
 };
 use crate::business::{
-    entities::{path::Path, step::Step, tag::Tag},
+    entities::{
+        domain_entity::DomainEntity, domain_fixture::DomainFixture, path::Path, step::Step,
+        tag::Tag,
+    },
     error::UnexpectedError,
 };
 use uuid::Uuid;
@@ -12,6 +15,8 @@ pub struct FeatureProjectionContext {
     folders: Vec<Path>,
     steps: Vec<Step>,
     tags: Vec<Tag>,
+    entities: Vec<DomainEntity>,
+    fixtures: Vec<DomainFixture>,
 }
 
 impl FeatureProjectionContext {
@@ -20,7 +25,25 @@ impl FeatureProjectionContext {
             folders,
             steps,
             tags,
+            entities: Vec::new(),
+            fixtures: Vec::new(),
         }
+    }
+
+    pub(crate) fn with_domain_model(
+        mut self,
+        entities: Vec<DomainEntity>,
+        fixtures: Vec<DomainFixture>,
+    ) -> Self {
+        self.entities = entities;
+        self.fixtures = fixtures;
+        self
+    }
+
+    pub(super) fn fixture(&self, id: Uuid) -> Option<FeatureFixture> {
+        let fixture = self.fixtures.iter().find(|fixture| fixture.id == id)?;
+
+        FeatureFixture::showing(fixture, &self.entities, &self.fixtures)
     }
 
     pub(super) fn folder(&self, id: Uuid) -> Result<Path, UnexpectedError> {
@@ -60,7 +83,8 @@ impl<'a> FeatureProjectionBuilder<'a> {
     pub(crate) fn build(self) -> Result<Feature, UnexpectedError> {
         let feature_id = self.events.first().ok_or(UnexpectedError)?.feature_id;
 
-        self.events
+        let mut feature = self
+            .events
             .iter()
             .try_fold(
                 FeatureProjection::NotCreated(feature_id),
@@ -69,7 +93,10 @@ impl<'a> FeatureProjectionBuilder<'a> {
                         .map(|feature| FeatureProjection::Created(Box::new(feature)))
                 },
             )?
-            .created()
+            .created()?;
+        feature.follow_fixtures();
+
+        Ok(feature)
     }
 
     fn processed(
@@ -172,6 +199,12 @@ impl<'a> FeatureProjectionBuilder<'a> {
             }
             FeatureEventPayload::FillTableParameter(payload) => {
                 FillTableParameterProcessor.process(projection, payload, context)
+            }
+            FeatureEventPayload::UseFixtureInFeature(payload) => {
+                UseFixtureInFeatureProcessor.process(projection, payload, context)
+            }
+            FeatureEventPayload::StopUsingFixtureInFeature(payload) => {
+                StopUsingFixtureInFeatureProcessor.process(projection, payload, context)
             }
         }
     }

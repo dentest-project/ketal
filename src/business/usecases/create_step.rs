@@ -5,6 +5,7 @@ use crate::{
     business::{
         OwnedEntityBuilder, RequestContext,
         entities::{
+            domain_entity::domain_entity_gateway::{DomainEntityGateway, DomainEntityGatewayError},
             organization_user::organization_user_gateway::{
                 OrganizationUserGateway, OrganizationUserGatewayError,
             },
@@ -14,7 +15,7 @@ use crate::{
             },
             project_user::project_user_gateway::{ProjectUserGateway, ProjectUserGatewayError},
             step::{
-                StepBuilder,
+                Step, StepBuilder,
                 step_gateway::{StepGateway, StepGatewayError},
             },
             tag::{
@@ -24,8 +25,9 @@ use crate::{
             user::User,
         },
         error::{
-            FakeDataWithoutKindError, GatewayError, ProjectArchivedError, ProjectNotFoundError,
-            TagNotFoundError, UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
+            FakeDataWithoutKindError, FixtureElementNotFoundError, GatewayError,
+            ProjectArchivedError, ProjectNotFoundError, TagNotFoundError, UnexpectedError,
+            UserNotAllowedToWriteInProjectError, use_case_error,
         },
         usecases::{inputs::StepPartInput, outputs::step::StepOutput},
     },
@@ -44,11 +46,13 @@ pub struct CreateStep {
     project_user_gateway: Arc<dyn ProjectUserGateway>,
     tag_gateway: Arc<dyn TagGateway>,
     step_gateway: Arc<dyn StepGateway>,
+    domain_entity_gateway: Arc<dyn DomainEntityGateway>,
 }
 
 use_case_error! {
     pub enum CreateStepError {
         FakeDataWithoutKind(FakeDataWithoutKindError),
+        FixtureElementNotFound(FixtureElementNotFoundError),
         ProjectArchived(ProjectArchivedError),
         UserNotAllowedToWriteInProject(UserNotAllowedToWriteInProjectError),
         TagNotFound(TagNotFoundError),
@@ -95,6 +99,15 @@ impl From<TagGatewayError> for CreateStepError {
         }
     }
 }
+impl From<DomainEntityGatewayError> for CreateStepError {
+    fn from(error: DomainEntityGatewayError) -> Self {
+        match error {
+            DomainEntityGatewayError::DomainEntityAlreadyExists(_) => UnexpectedError.into(),
+            DomainEntityGatewayError::Gateway(error) => error.into(),
+            DomainEntityGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
 impl From<StepGatewayError> for CreateStepError {
     fn from(error: StepGatewayError) -> Self {
         match error {
@@ -127,6 +140,7 @@ impl CreateStep {
             .with_tags(tags)
             .build();
         step.ensure_fake_data_has_a_kind()?;
+        self.ensure_fixture_elements_exist(&step, &project).await?;
         self.step_gateway.save(&step).await?;
 
         Ok((&step).into())
@@ -162,6 +176,17 @@ impl CreateStep {
             project_membership.as_ref(),
             organization_membership.as_ref(),
         )?;
+
+        Ok(())
+    }
+
+    async fn ensure_fixture_elements_exist(
+        &self,
+        step: &Step,
+        project: &Project,
+    ) -> Result<(), CreateStepError> {
+        let entities = self.domain_entity_gateway.find_by_project(project).await?;
+        step.ensure_fixture_elements_exist_among(&entities)?;
 
         Ok(())
     }

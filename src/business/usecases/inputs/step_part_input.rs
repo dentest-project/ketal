@@ -1,6 +1,8 @@
 use crate::business::{
     EntityBuilder,
-    entities::step::{FakeDataType, StepPart, StepPartBuilder, StepPartStrategy, StepPartType},
+    entities::step::{
+        FakeDataType, FixtureElement, StepPart, StepPartBuilder, StepPartStrategy, StepPartType,
+    },
 };
 use jsonrpc_usecase::UseCaseInput;
 use serde::Deserialize;
@@ -21,6 +23,8 @@ pub struct StepPartInput {
     pub choices: Option<Vec<String>>,
     #[serde(default)]
     pub fake_data_type: Option<FakeDataType>,
+    #[serde(default)]
+    pub fixture_element: Option<FixtureElement>,
 }
 
 impl StepPartInput {
@@ -32,6 +36,7 @@ impl StepPartInput {
             .with_strategy(self.strategy)
             .with_choices(self.choices)
             .with_fake_data_type(self.fake_data_type)
+            .with_fixture_element(self.fixture_element)
             .build()
     }
 }

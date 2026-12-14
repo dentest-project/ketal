@@ -20,8 +20,8 @@ use super::{
     project::Project,
 };
 use crate::business::error::{
-    DomainFixtureUsedByAnotherFixtureError, DomainViolation, IncompatibleDomainSchemaError,
-    InvalidDomainFixtureError,
+    DomainFixtureNotFoundError, DomainFixtureUsedByAnotherFixtureError, DomainViolation,
+    IncompatibleDomainSchemaError, InvalidDomainFixtureError,
 };
 use std::{cmp::Ordering, collections::HashMap};
 use uuid::Uuid;
@@ -37,6 +37,45 @@ pub struct DomainFixture {
 }
 
 impl DomainFixture {
+    pub(crate) fn chosen_among(
+        available: &[DomainFixture],
+        id: Uuid,
+    ) -> Result<DomainFixture, DomainFixtureNotFoundError> {
+        available
+            .iter()
+            .find(|fixture| fixture.id == id)
+            .cloned()
+            .ok_or(DomainFixtureNotFoundError)
+    }
+
+    pub(crate) fn linked_among(&self, available: &[DomainFixture]) -> Vec<DomainFixture> {
+        let mut needed: Vec<DomainFixture> = Vec::new();
+        let mut visited = vec![self.id];
+        self.collect_linked(available, &mut visited, &mut needed);
+
+        needed
+    }
+
+    fn collect_linked(
+        &self,
+        available: &[DomainFixture],
+        visited: &mut Vec<Uuid>,
+        needed: &mut Vec<DomainFixture>,
+    ) {
+        for value in &self.association_values {
+            let target = available
+                .iter()
+                .find(|fixture| fixture.id == value.target_fixture_id);
+            if let Some(target) = target
+                && !visited.contains(&target.id)
+            {
+                visited.push(target.id);
+                target.collect_linked(available, visited, needed);
+                needed.push(target.clone());
+            }
+        }
+    }
+
     pub(crate) fn instantiates(&self, entity: &DomainEntity) -> bool {
         self.entity_id == entity.id
     }

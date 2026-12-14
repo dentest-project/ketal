@@ -8,7 +8,7 @@ use crate::business::{
         },
         user::User,
     },
-    error::{StepParameterNotFoundError, UnexpectedError},
+    error::{FixtureNotSuitedToParameterError, StepParameterNotFoundError, UnexpectedError},
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -19,6 +19,8 @@ pub struct FillInlineParameterPayload {
     scenario_step_id: Uuid,
     step_part_id: Uuid,
     content: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fixture_id: Option<Uuid>,
 }
 
 pub struct FillInlineParameterProcessor;
@@ -38,11 +40,13 @@ impl FeatureEventProcessor for FillInlineParameterProcessor {
                 if let StepParameter::Inline {
                     step_part_id,
                     content,
+                    fixture_id,
                     ..
                 } = parameter
                     && *step_part_id == payload.step_part_id
                 {
                     content.clone_from(&payload.content);
+                    *fixture_id = payload.fixture_id;
                 }
             }
         }
@@ -57,6 +61,7 @@ impl Feature {
         scenario_step: &ScenarioStep,
         step_part_id: Uuid,
         content: String,
+        fixture_id: Option<Uuid>,
         author: &User,
     ) -> Result<FeatureEvent, StepParameterNotFoundError> {
         let fills_a_parameter = scenario_step.parameters.iter().any(|parameter| {
@@ -70,8 +75,36 @@ impl Feature {
             FeatureEventPayload::FillInlineParameter(FillInlineParameterPayload {
                 scenario_step_id: scenario_step.id,
                 step_part_id,
-                content,
+                content: fixture_id
+                    .and_then(|fixture_id| {
+                        self.fixture_value(
+                            fixture_id,
+                            scenario_step.step.fixture_element_of(step_part_id),
+                        )
+                    })
+                    .unwrap_or(content),
+                fixture_id,
             }),
         ))
+    }
+
+    pub(crate) fn ensure_inline_parameter_takes(
+        &self,
+        scenario_step: &ScenarioStep,
+        step_part_id: Uuid,
+        fixture_id: Option<Uuid>,
+    ) -> Result<(), FixtureNotSuitedToParameterError> {
+        let fits = fixture_id.is_none_or(|fixture_id| {
+            self.fixture_value(
+                fixture_id,
+                scenario_step.step.fixture_element_of(step_part_id),
+            )
+            .is_some()
+        });
+        if fits {
+            Ok(())
+        } else {
+            Err(FixtureNotSuitedToParameterError)
+        }
     }
 }

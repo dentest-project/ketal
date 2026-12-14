@@ -1,6 +1,6 @@
 use super::{
-    FakeDataType, Step, StepExtraParamType, StepPart, StepPartStrategy, StepPartType,
-    StepTableColumn, StepType,
+    FakeDataType, FixtureElement, Step, StepExtraParamType, StepPart, StepPartStrategy,
+    StepPartType, StepTableColumn, StepType,
 };
 use crate::business::{
     EntityBuilder, OwnedEntityBuilder,
@@ -104,6 +104,11 @@ impl StepPartBuilder {
         self.entity.fake_data_type = fake_data_type;
         self
     }
+
+    pub fn with_fixture_element(mut self, fixture_element: Option<FixtureElement>) -> Self {
+        self.entity.fixture_element = fixture_element;
+        self
+    }
 }
 
 impl EntityBuilder<StepPart> for StepPartBuilder {
@@ -116,6 +121,7 @@ impl EntityBuilder<StepPart> for StepPartBuilder {
                 strategy: None,
                 choices: None,
                 fake_data_type: None,
+                fixture_element: None,
             },
         }
     }

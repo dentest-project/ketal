@@ -3,7 +3,7 @@ use crate::{
         entities::{
             project::{Project, project_gateway::sqlx_project_gateway::find_projects_by_ids},
             step::{
-                Step, StepPart,
+                FixtureElement, Step, StepPart,
                 step_gateway::{GatewayFuture, StepGateway, StepGatewayError},
             },
             tag::{Tag, tag_gateway::sqlx_tag_gateway::tag_from_row},
@@ -89,12 +89,14 @@ impl StepGateway for SqlxStepGateway {
             for (priority, part) in step.parts.iter().enumerate() {
                 sqlx::query(
                     "INSERT INTO step_part \
-                     (id, step_id, type, content, priority, strategy, choices, fake_data_type) \
-                     VALUES ($1, $2, $3::step_part_type, $4, $5, $6::step_part_strategy, $7, $8) \
+                     (id, step_id, type, content, priority, strategy, choices, fake_data_type, \
+                     fixture_element) \
+                     VALUES ($1, $2, $3::step_part_type, $4, $5, $6::step_part_strategy, $7, $8, $9) \
                      ON CONFLICT (id) DO UPDATE SET type = EXCLUDED.type, \
                      content = EXCLUDED.content, priority = EXCLUDED.priority, \
                      strategy = EXCLUDED.strategy, choices = EXCLUDED.choices, \
-                     fake_data_type = EXCLUDED.fake_data_type",
+                     fake_data_type = EXCLUDED.fake_data_type, \
+                     fixture_element = EXCLUDED.fixture_element",
                 )
                 .bind(part.id)
                 .bind(step.id)
@@ -104,6 +106,7 @@ impl StepGateway for SqlxStepGateway {
                 .bind(part.strategy.as_ref().map(text_of).transpose()?)
                 .bind(part.choices.as_ref().map(Json))
                 .bind(part.fake_data_type.as_ref().map(text_of).transpose()?)
+                .bind(part.fixture_element.as_ref().map(Json))
                 .execute(&mut **connection)
                 .await?;
             }
@@ -194,7 +197,7 @@ async fn parts_of(
 ) -> Result<HashMap<Uuid, Vec<StepPart>>, StepGatewayError> {
     let rows = sqlx::query(
         "SELECT id, step_id, type::text AS type, content, strategy::text AS strategy, \
-         choices, fake_data_type FROM step_part WHERE step_id = ANY($1) ORDER BY priority, id",
+         choices, fake_data_type, fixture_element FROM step_part WHERE step_id = ANY($1) ORDER BY priority, id",
     )
     .bind(step_ids)
     .fetch_all(&mut *connection)
@@ -202,6 +205,7 @@ async fn parts_of(
     let mut parts: HashMap<Uuid, Vec<StepPart>> = HashMap::new();
     for row in &rows {
         let choices: Option<Json<Vec<String>>> = row.try_get("choices")?;
+        let fixture_element: Option<Json<FixtureElement>> = row.try_get("fixture_element")?;
         parts
             .entry(row.try_get("step_id")?)
             .or_default()
@@ -218,6 +222,7 @@ async fn parts_of(
                     .try_get::<Option<String>, _>("fake_data_type")?
                     .map(choice_of)
                     .transpose()?,
+                fixture_element: fixture_element.map(|element| element.0),
             });
     }
 

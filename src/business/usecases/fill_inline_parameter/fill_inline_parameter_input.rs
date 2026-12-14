@@ -7,5 +7,8 @@ pub struct FillInlineParameterInput {
     pub feature_id: Uuid,
     pub scenario_step_id: Uuid,
     pub step_part_id: Uuid,
+    #[serde(default)]
     pub content: String,
+    #[serde(default)]
+    pub fixture_id: Option<Uuid>,
 }

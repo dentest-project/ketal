@@ -17,7 +17,7 @@ pub use domain_association::DomainAssociation;
 pub use domain_property::DomainProperty;
 pub use property_constraint::PropertyConstraint;
 
-use super::project::Project;
+use super::{project::Project, step::FixtureElement};
 use crate::business::error::{DomainViolation, InvalidDomainEntityError};
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, collections::HashSet};
@@ -101,6 +101,24 @@ pub struct DomainEntity {
 impl DomainEntity {
     pub(crate) fn belongs_to(&self, project: &Project) -> bool {
         self.project.id == project.id
+    }
+
+    pub(crate) fn holds(&self, element: &FixtureElement, entities: &[DomainEntity]) -> bool {
+        if self.id != element.entity_id {
+            return false;
+        }
+        let Some(target_property_id) = element.target_property_id else {
+            return self.property(element.member_id).is_some()
+                || self.association(element.member_id).is_some();
+        };
+
+        self.association(element.member_id)
+            .is_some_and(|association| {
+                entities.iter().any(|target| {
+                    target.id == association.target_entity_id
+                        && target.property(target_property_id).is_some()
+                })
+            })
     }
 
     pub(crate) fn ensure_is_well_formed(

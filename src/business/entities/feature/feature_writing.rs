@@ -3,6 +3,7 @@ use crate::business::entities::{
     step::{StepExtraParamType, StepPartType},
     tag::Tag,
 };
+use uuid::Uuid;
 
 pub enum FeatureWriting {
     Gherkin { inline_parameter_wrapper: String },
@@ -17,12 +18,12 @@ impl FeatureWriting {
                 gherkin_tags(&feature.tags),
                 feature.title,
                 self.description(&feature.description),
-                self.scenarios(&feature.scenarios)
+                self.scenarios(feature)
             ),
             Self::JiraPanels => format!(
                 "{}\n{}",
                 self.description(&feature.description),
-                self.scenarios(&feature.scenarios)
+                self.scenarios(feature)
             ),
         }
     }
@@ -41,15 +42,56 @@ impl FeatureWriting {
         }
     }
 
-    fn scenarios(&self, scenarios: &[Scenario]) -> String {
-        scenarios
-            .iter()
-            .map(|scenario| self.scenario(scenario))
+    fn scenarios(&self, feature: &Feature) -> String {
+        let fixtures = self.fixture_steps(feature);
+        let background_of_fixtures = Scenario {
+            id: Uuid::nil(),
+            background: true,
+            title: String::new(),
+            steps: Vec::new(),
+            examples: Vec::new(),
+            tags: Vec::new(),
+        };
+        let has_background = feature.scenarios.iter().any(|scenario| scenario.background);
+        let opening = (!fixtures.is_empty() && !has_background)
+            .then(|| self.scenario(&background_of_fixtures, &fixtures));
+        let written = feature.scenarios.iter().map(|scenario| {
+            if scenario.background {
+                self.scenario(scenario, &fixtures)
+            } else {
+                self.scenario(scenario, &[])
+            }
+        });
+
+        opening
+            .into_iter()
+            .chain(written)
             .collect::<Vec<_>>()
             .join("\n\n")
     }
 
-    fn scenario(&self, scenario: &Scenario) -> String {
+    fn fixture_steps(&self, feature: &Feature) -> Vec<String> {
+        feature
+            .fixture_tables()
+            .iter()
+            .enumerate()
+            .map(|(position, table)| {
+                let adverb = if position == 0 {
+                    StepAdverb::Given
+                } else {
+                    StepAdverb::And
+                };
+                format!(
+                    "{} {}\n{}",
+                    self.adverb(adverb),
+                    table.sentence(),
+                    self.table(&table.rows())
+                )
+            })
+            .collect()
+    }
+
+    fn scenario(&self, scenario: &Scenario, fixtures: &[String]) -> String {
         match self {
             Self::Gherkin { .. } => {
                 let tags = gherkin_tags(&scenario.tags);
@@ -61,14 +103,14 @@ impl FeatureWriting {
                         format!("  {tags}")
                     },
                     self.headline(scenario),
-                    self.steps(scenario),
+                    self.steps(scenario, fixtures),
                     self.examples(scenario)
                 )
             }
             Self::JiraPanels => format!(
                 "{}\n{}{}\n{{panel}}",
                 self.headline(scenario),
-                self.steps(scenario),
+                self.steps(scenario, fixtures),
                 self.examples(scenario)
             ),
         }
@@ -93,18 +135,27 @@ impl FeatureWriting {
         }
     }
 
-    fn steps(&self, scenario: &Scenario) -> String {
-        scenario
-            .steps
+    fn steps(&self, scenario: &Scenario, fixtures: &[String]) -> String {
+        let written = scenario.steps.iter().enumerate().map(|(position, step)| {
+            let follows_fixtures =
+                position == 0 && !fixtures.is_empty() && step.adverb == StepAdverb::Given;
+            let adverb = if follows_fixtures {
+                StepAdverb::And
+            } else {
+                step.adverb
+            };
+            format!(
+                "{} {}{}",
+                self.adverb(adverb),
+                self.sentence(step),
+                self.extra_parameter(step)
+            )
+        });
+
+        fixtures
             .iter()
-            .map(|step| {
-                format!(
-                    "{} {}{}",
-                    self.adverb(step.adverb),
-                    self.sentence(step),
-                    self.extra_parameter(step)
-                )
-            })
+            .cloned()
+            .chain(written)
             .collect::<Vec<_>>()
             .join("\n")
     }

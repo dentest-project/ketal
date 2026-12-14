@@ -5,6 +5,7 @@ use crate::{
     business::{
         RequestContext,
         entities::{
+            domain_entity::domain_entity_gateway::{DomainEntityGateway, DomainEntityGatewayError},
             feature::{
                 Feature,
                 feature_gateway::{FeatureGateway, FeatureGatewayError},
@@ -28,9 +29,9 @@ use crate::{
             user::User,
         },
         error::{
-            FakeDataWithoutKindError, GatewayError, ProjectArchivedError, StepNotFoundError,
-            StepPartUsedInScenariosError, TagNotFoundError, UnexpectedError,
-            UserNotAllowedToWriteInProjectError, use_case_error,
+            FakeDataWithoutKindError, FixtureElementNotFoundError, GatewayError,
+            ProjectArchivedError, StepNotFoundError, StepPartUsedInScenariosError,
+            TagNotFoundError, UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
         },
         usecases::{inputs::StepPartInput, outputs::step::StepOutput},
     },
@@ -49,12 +50,14 @@ pub struct RewriteStep {
     project_user_gateway: Arc<dyn ProjectUserGateway>,
     tag_gateway: Arc<dyn TagGateway>,
     step_gateway: Arc<dyn StepGateway>,
+    domain_entity_gateway: Arc<dyn DomainEntityGateway>,
     feature_gateway: Arc<dyn FeatureGateway>,
 }
 
 use_case_error! {
     pub enum RewriteStepError {
         FakeDataWithoutKind(FakeDataWithoutKindError),
+        FixtureElementNotFound(FixtureElementNotFoundError),
         ProjectArchived(ProjectArchivedError),
         UserNotAllowedToWriteInProject(UserNotAllowedToWriteInProjectError),
         StepPartUsedInScenarios(StepPartUsedInScenariosError),
@@ -111,6 +114,15 @@ impl From<TagGatewayError> for RewriteStepError {
         }
     }
 }
+impl From<DomainEntityGatewayError> for RewriteStepError {
+    fn from(error: DomainEntityGatewayError) -> Self {
+        match error {
+            DomainEntityGatewayError::DomainEntityAlreadyExists(_) => UnexpectedError.into(),
+            DomainEntityGatewayError::Gateway(error) => error.into(),
+            DomainEntityGatewayError::Unexpected(error) => error.into(),
+        }
+    }
+}
 impl From<StepGatewayError> for RewriteStepError {
     fn from(error: StepGatewayError) -> Self {
         match error {
@@ -143,6 +155,7 @@ impl RewriteStep {
             &parts_used_in_scenarios,
         )?;
         step.ensure_fake_data_has_a_kind()?;
+        self.ensure_fixture_elements_exist(&step, &project).await?;
         self.step_gateway.save(&step).await?;
 
         Ok((&step).into())
@@ -186,6 +199,17 @@ impl RewriteStep {
             project_membership.as_ref(),
             organization_membership.as_ref(),
         )?;
+
+        Ok(())
+    }
+
+    async fn ensure_fixture_elements_exist(
+        &self,
+        step: &Step,
+        project: &Project,
+    ) -> Result<(), RewriteStepError> {
+        let entities = self.domain_entity_gateway.find_by_project(project).await?;
+        step.ensure_fixture_elements_exist_among(&entities)?;
 
         Ok(())
     }

@@ -4,11 +4,15 @@ pub mod feature_event;
 pub mod feature_event_builder;
 pub mod feature_event_presenter;
 pub mod feature_event_processor;
+pub mod feature_fixture;
+pub mod feature_fixture_element;
+pub mod feature_fixture_table;
 pub mod feature_gateway;
 pub mod feature_issue;
 pub mod feature_presenter;
 pub mod feature_projection_builder;
 pub mod feature_writing;
+pub mod fixture_cell;
 pub mod scenario;
 pub mod scenario_step;
 pub mod step_parameter;
@@ -20,14 +24,22 @@ pub use feature_builder::FeatureBuilder;
 pub use feature_event::FeatureEvent;
 pub use feature_event_builder::FeatureEventBuilder;
 pub use feature_event_processor::FeatureEventProcessor;
+pub use feature_fixture::FeatureFixture;
+pub use feature_fixture_element::FeatureFixtureElement;
+pub use feature_fixture_table::FeatureFixtureTable;
 pub use feature_issue::FeatureIssue;
 pub use feature_projection_builder::{FeatureProjectionBuilder, FeatureProjectionContext};
 pub use feature_writing::FeatureWriting;
+pub use fixture_cell::FixtureCell;
 pub use scenario::{Scenario, ScenarioType};
 pub use scenario_step::{ScenarioStep, StepAdverb};
 pub use step_parameter::StepParameter;
 
-use super::{path::Path, step::Step, tag::Tag};
+use super::{
+    path::Path,
+    step::{FixtureElement, Step},
+    tag::Tag,
+};
 use crate::business::error::{
     FeatureAlreadyExistsError, FeatureHasNoBackgroundError, FeatureNotDraftError,
     IssueNotFoundError, ScenarioNotFoundError, ScenarioStepNotFoundError, UnexpectedError,
@@ -56,6 +68,7 @@ pub struct Feature {
     tags: Vec<Tag>,
     issues: Vec<FeatureIssue>,
     scenarios: Vec<Scenario>,
+    fixtures: Vec<FeatureFixture>,
 }
 
 impl Feature {
@@ -192,6 +205,68 @@ impl Feature {
             .ok_or(FeatureHasNoBackgroundError)
     }
 
+    pub(super) fn fixture_tables(&self) -> Vec<FeatureFixtureTable<'_>> {
+        FeatureFixtureTable::grouping(&self.fixtures)
+    }
+
+    fn fixture_value(&self, fixture_id: Uuid, element: Option<FixtureElement>) -> Option<String> {
+        value_among(&self.fixtures, fixture_id, element)
+    }
+
+    fn follow_fixtures(&mut self) {
+        let Feature {
+            fixtures,
+            scenarios,
+            ..
+        } = self;
+        for scenario_step in scenarios
+            .iter_mut()
+            .flat_map(|scenario| scenario.steps.iter_mut())
+        {
+            let step = &scenario_step.step;
+            for parameter in &mut scenario_step.parameters {
+                match parameter {
+                    StepParameter::Inline {
+                        step_part_id,
+                        content,
+                        fixture_id,
+                        ..
+                    } => {
+                        let followed = fixture_id.and_then(|linked| {
+                            value_among(fixtures, linked, step.fixture_element_of(*step_part_id))
+                        });
+                        match followed {
+                            Some(value) => *content = value,
+                            None => *fixture_id = None,
+                        }
+                    }
+                    StepParameter::Table {
+                        content,
+                        fixture_cells,
+                        ..
+                    } => fixture_cells.retain(|cell| {
+                        let element = content
+                            .first()
+                            .and_then(|headers| headers.get(cell.column))
+                            .and_then(|header| step.fixture_element_of_column_headed(header));
+                        let followed = value_among(fixtures, cell.fixture_id, element);
+                        let shown = content
+                            .get_mut(cell.row)
+                            .and_then(|row| row.get_mut(cell.column));
+                        match (followed, shown) {
+                            (Some(value), Some(shown)) => {
+                                *shown = value;
+                                true
+                            }
+                            _ => false,
+                        }
+                    }),
+                    StepParameter::Multiline { .. } => {}
+                }
+            }
+        }
+    }
+
     fn scenario_mut(&mut self, id: Uuid) -> Result<&mut Scenario, UnexpectedError> {
         self.scenarios
             .iter_mut()
@@ -215,4 +290,18 @@ impl Feature {
     fn slug_of(title: &str) -> String {
         slug::slugify(title).chars().take(255).collect()
     }
+}
+
+fn value_among(
+    fixtures: &[FeatureFixture],
+    fixture_id: Uuid,
+    element: Option<FixtureElement>,
+) -> Option<String> {
+    let element = element?;
+
+    fixtures
+        .iter()
+        .find(|fixture| fixture.id == fixture_id)?
+        .value_of(&element)
+        .map(str::to_owned)
 }

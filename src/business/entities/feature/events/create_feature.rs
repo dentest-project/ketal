@@ -44,6 +44,7 @@ impl FeatureEventProcessor for CreateFeatureProcessor {
             tags: Vec::new(),
             issues: Vec::new(),
             scenarios: Vec::new(),
+            fixtures: Vec::new(),
         })
     }
 }

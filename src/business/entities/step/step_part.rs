@@ -1,4 +1,4 @@
-use super::{FakeDataType, StepPartStrategy, StepPartType};
+use super::{FakeDataType, FixtureElement, StepPartStrategy, StepPartType};
 use crate::business::services::FakeDataGenerator;
 use uuid::Uuid;
 
@@ -10,6 +10,7 @@ pub struct StepPart {
     pub(in crate::business::entities) strategy: Option<StepPartStrategy>,
     pub(in crate::business::entities) choices: Option<Vec<String>>,
     pub(in crate::business::entities) fake_data_type: Option<FakeDataType>,
+    pub(in crate::business::entities) fixture_element: Option<FixtureElement>,
 }
 
 impl StepPart {

@@ -116,6 +116,7 @@ impl FeatureEventProcessor for ImportLegacyFeatureProcessor {
                         .collect(),
                 })
                 .collect(),
+            fixtures: Vec::new(),
         })
     }
 }

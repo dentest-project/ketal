@@ -1,4 +1,4 @@
-use super::{FeatureIssueOutput, ScenarioOutput};
+use super::{FeatureFixtureTableOutput, FeatureIssueOutput, ScenarioOutput};
 use crate::business::{
     entities::feature::FeatureStatus,
     usecases::outputs::{path::PathListItemOutput, tag::TagOutput},
@@ -16,4 +16,5 @@ pub struct FeatureDetailedOutput {
     pub tags: Vec<TagOutput>,
     pub issues: Vec<FeatureIssueOutput>,
     pub scenarios: Vec<ScenarioOutput>,
+    pub fixture_tables: Vec<FeatureFixtureTableOutput>,
 }

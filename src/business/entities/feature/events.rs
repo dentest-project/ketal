@@ -21,6 +21,7 @@ mod remove_step_from_scenario;
 mod rename_feature;
 mod rename_scenario;
 mod return_feature_to_draft;
+mod stop_using_fixture_in_feature;
 mod tag_feature;
 mod tag_scenario;
 mod turn_background_into_scenario;
@@ -28,6 +29,7 @@ mod turn_scenario_into_background;
 mod unlink_issue;
 mod untag_feature;
 mod untag_scenario;
+mod use_fixture_in_feature;
 mod write_multiline_parameter;
 
 pub(super) use add_scenario::{AddScenarioPayload, AddScenarioProcessor};
@@ -62,6 +64,9 @@ pub(super) use return_feature_to_draft::{
     ReturnFeatureToDraftPayload, ReturnFeatureToDraftProcessor,
 };
 use serde::{Deserialize, Serialize};
+pub(super) use stop_using_fixture_in_feature::{
+    StopUsingFixtureInFeaturePayload, StopUsingFixtureInFeatureProcessor,
+};
 pub(super) use tag_feature::{TagFeaturePayload, TagFeatureProcessor};
 pub(super) use tag_scenario::{TagScenarioPayload, TagScenarioProcessor};
 pub(super) use turn_background_into_scenario::{
@@ -73,6 +78,7 @@ pub(super) use turn_scenario_into_background::{
 pub(super) use unlink_issue::{UnlinkIssuePayload, UnlinkIssueProcessor};
 pub(super) use untag_feature::{UntagFeaturePayload, UntagFeatureProcessor};
 pub(super) use untag_scenario::{UntagScenarioPayload, UntagScenarioProcessor};
+pub(super) use use_fixture_in_feature::{UseFixtureInFeaturePayload, UseFixtureInFeatureProcessor};
 pub(super) use write_multiline_parameter::{
     WriteMultilineParameterPayload, WriteMultilineParameterProcessor,
 };
@@ -111,4 +117,6 @@ pub enum FeatureEventPayload {
     FillInlineParameter(FillInlineParameterPayload),
     WriteMultilineParameter(WriteMultilineParameterPayload),
     FillTableParameter(FillTableParameterPayload),
+    UseFixtureInFeature(UseFixtureInFeaturePayload),
+    StopUsingFixtureInFeature(StopUsingFixtureInFeaturePayload),
 }

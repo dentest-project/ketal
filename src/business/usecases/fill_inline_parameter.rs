@@ -20,7 +20,8 @@ use crate::{
             user::User,
         },
         error::{
-            FeatureNotDraftError, FeatureNotFoundError, GatewayError, ProjectArchivedError,
+            FeatureNotDraftError, FeatureNotFoundError, FixtureNotSuitedToParameterError,
+            FixtureNotUsedInFeatureError, GatewayError, ProjectArchivedError,
             ScenarioStepNotFoundError, StepParameterNotFoundError, UnexpectedError,
             UserNotAllowedToWriteInProjectError, use_case_error,
         },
@@ -49,6 +50,8 @@ use_case_error! {
         FeatureNotDraft(FeatureNotDraftError),
         ScenarioStepNotFound(ScenarioStepNotFoundError),
         StepParameterNotFound(StepParameterNotFoundError),
+        FixtureNotUsedInFeature(FixtureNotUsedInFeatureError),
+        FixtureNotSuitedToParameter(FixtureNotSuitedToParameterError),
         FeatureNotFound(FeatureNotFoundError),
         Gateway(GatewayError),
         Unexpected(UnexpectedError),
@@ -108,10 +111,17 @@ impl FillInlineParameter {
         project.ensure_is_not_archived()?;
         feature.ensure_is_draft()?;
         let scenario_step = feature.scenario_step(input.scenario_step_id)?;
+        feature.ensure_uses_fixtures(input.fixture_id.as_slice())?;
+        feature.ensure_inline_parameter_takes(
+            &scenario_step,
+            input.step_part_id,
+            input.fixture_id,
+        )?;
         let event = feature.fill_inline_parameter(
             &scenario_step,
             input.step_part_id,
             input.content,
+            input.fixture_id,
             &user,
         )?;
         let feature = self.record(&event, input.feature_id).await?;

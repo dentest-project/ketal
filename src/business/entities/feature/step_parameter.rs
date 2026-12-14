@@ -1,3 +1,4 @@
+use super::FixtureCell;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -12,6 +13,8 @@ pub enum StepParameter {
         id: Uuid,
         step_part_id: Uuid,
         content: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fixture_id: Option<Uuid>,
     },
     Multiline {
         id: Uuid,
@@ -22,6 +25,8 @@ pub enum StepParameter {
         content: Vec<Vec<String>>,
         header_row: bool,
         header_column: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        fixture_cells: Vec<FixtureCell>,
     },
 }
 

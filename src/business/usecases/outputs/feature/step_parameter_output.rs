@@ -1,3 +1,4 @@
+use crate::business::entities::feature::FixtureCell;
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -12,6 +13,7 @@ pub enum StepParameterOutput {
         id: String,
         content: String,
         step_part: StepPartReferenceOutput,
+        fixture_id: Option<String>,
     },
     Multiline {
         id: String,
@@ -22,5 +24,6 @@ pub enum StepParameterOutput {
         content: Vec<Vec<String>>,
         header_row: bool,
         header_column: bool,
+        fixture_cells: Vec<FixtureCell>,
     },
 }

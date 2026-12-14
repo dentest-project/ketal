@@ -3,6 +3,10 @@
 use crate::business::entities::project_user::ProjectUser;
 use crate::business::{
     entities::{
+        domain_entity::domain_entity_gateway::{DomainEntityGateway, InMemoryDomainEntityGateway},
+        domain_fixture::domain_fixture_gateway::{
+            DomainFixtureGateway, InMemoryDomainFixtureGateway,
+        },
         feature::{
             Feature, FeatureEvent, FeatureProjectionBuilder, FeatureProjectionContext,
             feature_gateway::{FeatureGateway, FeatureGatewayError, GatewayFuture},
@@ -95,6 +99,14 @@ impl InMemoryFeatureGateway {
                 .find_by_project(project)
                 .await?,
             InMemoryTagGateway::new(self.database.clone())
+                .find_by_project(project)
+                .await?,
+        )
+        .with_domain_model(
+            InMemoryDomainEntityGateway::new(self.database.clone())
+                .find_by_project(project)
+                .await?,
+            InMemoryDomainFixtureGateway::new(self.database.clone())
                 .find_by_project(project)
                 .await?,
         ))

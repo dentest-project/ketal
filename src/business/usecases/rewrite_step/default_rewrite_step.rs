@@ -9,6 +9,7 @@ impl Default for RewriteStep {
             project_user_gateway: wiring::project_user_gateway(),
             tag_gateway: wiring::tag_gateway(),
             step_gateway: wiring::step_gateway(),
+            domain_entity_gateway: wiring::domain_entity_gateway(),
             feature_gateway: wiring::feature_gateway(),
         }
     }

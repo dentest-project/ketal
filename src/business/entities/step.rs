@@ -7,18 +7,24 @@ mod step_test_stub;
 
 pub use step_builder::{StepBuilder, StepPartBuilder};
 
+pub mod fixture_element;
 pub mod step_part;
 pub mod step_table_column;
+pub use fixture_element::FixtureElement;
 pub use step_part::StepPart;
 pub use step_table_column::{StepTableColumn, StepTableColumnStrategy};
 
 use super::{
+    domain_entity::DomainEntity,
     feature::{StepAdverb, StepParameter},
     project::Project,
     tag::Tag,
 };
 use crate::business::{
-    error::{FakeDataWithoutKindError, StepNotFoundError, StepPartUsedInScenariosError},
+    error::{
+        FakeDataWithoutKindError, FixtureElementNotFoundError, StepNotFoundError,
+        StepPartUsedInScenariosError,
+    },
     services::FakeDataGenerator,
 };
 use serde::{Deserialize, Serialize};
@@ -54,6 +60,7 @@ pub enum StepPartStrategy {
     Free,
     Choices,
     FakeData,
+    FixtureElement,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -82,7 +89,7 @@ pub struct Step {
     project: Project,
     kind: StepType,
     pub(in crate::business::entities) extra_param_type: StepExtraParamType,
-    extra_param_template: Option<Vec<StepTableColumn>>,
+    pub(in crate::business::entities) extra_param_template: Option<Vec<StepTableColumn>>,
     pub(in crate::business::entities) parts: Vec<StepPart>,
     tags: Vec<Tag>,
 }
@@ -127,12 +134,64 @@ impl Step {
         Ok(())
     }
 
+    pub(crate) fn ensure_fixture_elements_exist_among(
+        &self,
+        entities: &[DomainEntity],
+    ) -> Result<(), FixtureElementNotFoundError> {
+        let elements = self
+            .parts
+            .iter()
+            .filter(|part| part.strategy == Some(StepPartStrategy::FixtureElement))
+            .map(|part| part.fixture_element)
+            .chain(
+                self.extra_param_template
+                    .iter()
+                    .flatten()
+                    .filter(|column| column.strategy == StepTableColumnStrategy::FixtureElement)
+                    .map(|column| column.fixture_element),
+            );
+        for element in elements {
+            let exists = element.is_some_and(|element| {
+                entities.iter().any(|entity| {
+                    entity.belongs_to(&self.project) && entity.holds(&element, entities)
+                })
+            });
+            if !exists {
+                return Err(FixtureElementNotFoundError);
+            }
+        }
+
+        Ok(())
+    }
+
     fn keeping_identity_of(&self, mut part: StepPart) -> StepPart {
         if !self.parts.iter().any(|existing| existing.id == part.id) {
             part.id = Uuid::new_v4();
         }
 
         part
+    }
+
+    pub(in crate::business::entities) fn fixture_element_of(
+        &self,
+        part_id: Uuid,
+    ) -> Option<FixtureElement> {
+        self.parts
+            .iter()
+            .find(|part| part.id == part_id)
+            .filter(|part| part.strategy == Some(StepPartStrategy::FixtureElement))
+            .and_then(|part| part.fixture_element)
+    }
+
+    pub(in crate::business::entities) fn fixture_element_of_column_headed(
+        &self,
+        header: &str,
+    ) -> Option<FixtureElement> {
+        self.extra_param_template
+            .as_ref()
+            .and_then(|columns| columns.iter().find(|column| column.header == header))
+            .filter(|column| column.strategy == StepTableColumnStrategy::FixtureElement)
+            .and_then(|column| column.fixture_element)
     }
 
     pub(crate) fn chosen_among(available: &[Step], id: Uuid) -> Result<Step, StepNotFoundError> {
@@ -163,6 +222,7 @@ impl Step {
                 id: Uuid::new_v4(),
                 step_part_id: part.id,
                 content: part.default_content(fake_data),
+                fixture_id: None,
             })
             .collect();
         match self.extra_param_type {
@@ -194,6 +254,7 @@ impl Step {
             content,
             header_row: self.extra_param_template.is_some(),
             header_column: false,
+            fixture_cells: Vec::new(),
         }
     }
 

@@ -1,4 +1,4 @@
-use super::FakeDataType;
+use super::{FakeDataType, FixtureElement};
 use crate::business::services::FakeDataGenerator;
 use serde::{Deserialize, Serialize};
 
@@ -9,6 +9,7 @@ pub enum StepTableColumnStrategy {
     Choices,
     FakeData,
     RowIndex,
+    FixtureElement,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -24,6 +25,12 @@ pub struct StepTableColumn {
         skip_serializing_if = "Option::is_none"
     )]
     pub fake_data_type: Option<FakeDataType>,
+    #[serde(
+        default,
+        alias = "fixture_element",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fixture_element: Option<FixtureElement>,
 }
 
 impl StepTableColumn {

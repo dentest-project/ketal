@@ -51,7 +51,8 @@ impl<'a> Arguments<'a> {
                 }
                 "examples" => Some(("examples", examples_of(value)?)),
                 "table" => Some(("content", table_of(value))),
-                "table template" => Some(("extraParamTemplate", template_of(value))),
+                "table template" => Some(("extraParamTemplate", template_of(value, self.names)?)),
+                "fixture cells" => Some(("fixtureCells", self.fixture_cells_of(value)?)),
                 "assistant" => Some((
                     "clientId",
                     Value::String(self.names.identifier_of(value)?.to_string()),
@@ -81,19 +82,46 @@ impl<'a> Arguments<'a> {
     }
 
     fn parts_of(&self, sentence: &str) -> Result<Value, String> {
-        Ok(Value::Array(
-            parts_of(sentence)?
-                .iter()
-                .map(|part| {
-                    let id = self
-                        .names
-                        .identifier_of(&part.content)
-                        .ok()
-                        .map(|id| id.to_string());
-                    part.as_json(id)
-                })
-                .collect(),
-        ))
+        parts_of(sentence)?
+            .iter()
+            .map(|part| {
+                let id = self
+                    .names
+                    .identifier_of(&part.content)
+                    .ok()
+                    .map(|id| id.to_string());
+                part.as_json(id, self.names)
+            })
+            .collect::<Result<Vec<_>, String>>()
+            .map(Value::Array)
+    }
+
+    fn fixture_cells_of(&self, text: &str) -> Result<Value, String> {
+        text.split(';')
+            .map(str::trim)
+            .filter(|cell| !cell.is_empty() && *cell != "nothing")
+            .map(|cell| {
+                let malformed = || format!("\"{cell}\" should read fixture at row 1 column 0");
+                let (fixture, place) = cell.split_once(" at row ").ok_or_else(malformed)?;
+                let (row, column) = place.split_once(" column ").ok_or_else(malformed)?;
+                let mut fixture_cell = Map::new();
+                fixture_cell.insert(
+                    "row".to_owned(),
+                    Value::from(row.trim().parse::<u64>().map_err(|_| malformed())?),
+                );
+                fixture_cell.insert(
+                    "column".to_owned(),
+                    Value::from(column.trim().parse::<u64>().map_err(|_| malformed())?),
+                );
+                fixture_cell.insert(
+                    "fixtureId".to_owned(),
+                    Value::String(self.names.identifier_of(fixture.trim())?.to_string()),
+                );
+
+                Ok(Value::Object(fixture_cell))
+            })
+            .collect::<Result<Vec<_>, String>>()
+            .map(Value::Array)
     }
 
     fn parameters(&self) -> Result<&Vec<Value>, String> {

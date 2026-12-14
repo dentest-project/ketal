@@ -66,3 +66,16 @@ async fn is_background(
         .turn_into_background(&feature, &scenario)
         .await
 }
+
+#[given(regex = r#"^the feature "(.+)" uses the fixture "(.+)"$"#)]
+async fn uses_fixture(
+    world: &mut AcceptanceWorld,
+    feature: String,
+    fixture: String,
+) -> Result<(), String> {
+    world
+        .background()
+        .await?
+        .use_fixture(&feature, &fixture)
+        .await
+}

@@ -20,7 +20,8 @@ use crate::{
             user::User,
         },
         error::{
-            FeatureNotDraftError, FeatureNotFoundError, GatewayError, ProjectArchivedError,
+            FeatureNotDraftError, FeatureNotFoundError, FixtureNotSuitedToParameterError,
+            FixtureNotUsedInFeatureError, GatewayError, ProjectArchivedError,
             ScenarioStepNotFoundError, StepParameterNotFoundError, UnexpectedError,
             UserNotAllowedToWriteInProjectError, use_case_error,
         },
@@ -49,6 +50,8 @@ use_case_error! {
         FeatureNotDraft(FeatureNotDraftError),
         ScenarioStepNotFound(ScenarioStepNotFoundError),
         StepParameterNotFound(StepParameterNotFoundError),
+        FixtureNotUsedInFeature(FixtureNotUsedInFeatureError),
+        FixtureNotSuitedToParameter(FixtureNotSuitedToParameterError),
         FeatureNotFound(FeatureNotFoundError),
         Gateway(GatewayError),
         Unexpected(UnexpectedError),
@@ -108,11 +111,19 @@ impl FillTableParameter {
         project.ensure_is_not_archived()?;
         feature.ensure_is_draft()?;
         let scenario_step = feature.scenario_step(input.scenario_step_id)?;
+        let fixture_ids: Vec<Uuid> = input
+            .fixture_cells
+            .iter()
+            .map(|cell| cell.fixture_id)
+            .collect();
+        feature.ensure_uses_fixtures(&fixture_ids)?;
+        feature.ensure_table_takes(&scenario_step, &input.content, &input.fixture_cells)?;
         let event = feature.fill_table_parameter(
             &scenario_step,
             input.content,
             input.header_row,
             input.header_column,
+            input.fixture_cells,
             &user,
         )?;
         let feature = self.record(&event, input.feature_id).await?;

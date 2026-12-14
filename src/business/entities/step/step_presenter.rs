@@ -14,6 +14,7 @@ impl StepPartOutput {
             strategy: part.strategy,
             choices: part.choices.clone(),
             fake_data_type: part.fake_data_type,
+            fixture_element: part.fixture_element,
         }
     }
 }

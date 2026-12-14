@@ -1,4 +1,6 @@
-use crate::business::entities::step::{FakeDataType, StepPartStrategy, StepPartType};
+use crate::business::entities::step::{
+    FakeDataType, FixtureElement, StepPartStrategy, StepPartType,
+};
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -11,4 +13,5 @@ pub struct StepPartOutput {
     pub strategy: Option<StepPartStrategy>,
     pub choices: Option<Vec<String>>,
     pub fake_data_type: Option<FakeDataType>,
+    pub fixture_element: Option<FixtureElement>,
 }

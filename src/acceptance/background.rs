@@ -327,6 +327,20 @@ impl<'a> Background<'a> {
         .await
     }
 
+    pub(crate) async fn use_fixture(&mut self, feature: &str, fixture: &str) -> Result<(), String> {
+        let fixture = stored(
+            self.gateways
+                .domain_fixtures
+                .find_one_by_id(self.names.identifier_of(fixture)?),
+        )
+        .await?
+        .ok_or_else(|| format!("The fixture {fixture} does not exist"))?;
+        self.record_on_feature(feature, |feature, author| {
+            feature.use_fixture(&fixture, author).map_err(failed)
+        })
+        .await
+    }
+
     pub(crate) async fn turn_into_background(
         &mut self,
         feature: &str,
@@ -399,18 +413,26 @@ impl<'a> Background<'a> {
     ) -> Result<(), String> {
         let project = self.project(project).await?;
         let template = template
-            .map(|template| serde_json::from_value(template_of(template)))
+            .map(|template| template_of(template, self.names))
+            .transpose()?
+            .map(serde_json::from_value)
             .transpose()
             .map_err(|error| format!("The table template is unreadable: {error}"))?;
         let parts = parts_of(sentence)?
             .into_iter()
             .map(|part| {
+                let fixture_element = part
+                    .fixture_element_in(self.names)?
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|error| format!("The fixture element is unreadable: {error}"))?;
                 Ok(StepPartBuilder::init()
                     .of_type(choice(part.kind)?)
                     .with_content(part.content)
                     .with_strategy(part.strategy.map(choice).transpose()?)
                     .with_choices(part.choices)
                     .with_fake_data_type(part.fake_data_type.as_deref().map(choice).transpose()?)
+                    .with_fixture_element(fixture_element)
                     .build())
             })
             .collect::<Result<Vec<_>, String>>()?;

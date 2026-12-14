@@ -3,6 +3,10 @@ use crate::feature_changes::{CHANNEL, FeatureChange};
 use crate::{
     business::{
         entities::{
+            domain_entity::domain_entity_gateway::{DomainEntityGateway, SqlxDomainEntityGateway},
+            domain_fixture::domain_fixture_gateway::{
+                DomainFixtureGateway, SqlxDomainFixtureGateway,
+            },
             feature::{
                 Feature, FeatureEvent, FeatureProjectionBuilder, FeatureProjectionContext,
                 FeatureStatus,
@@ -73,6 +77,14 @@ impl SqlxFeatureGateway {
             SqlxPathGateway::new().find_all_of_project(project).await?,
             SqlxStepGateway::new().find_by_project(project).await?,
             SqlxTagGateway::new().find_by_project(project).await?,
+        )
+        .with_domain_model(
+            SqlxDomainEntityGateway::new()
+                .find_by_project(project)
+                .await?,
+            SqlxDomainFixtureGateway::new()
+                .find_by_project(project)
+                .await?,
         ))
     }
 

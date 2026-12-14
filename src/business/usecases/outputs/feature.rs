@@ -1,5 +1,8 @@
 mod example_output;
 mod feature_detailed_output;
+mod feature_fixture_column_output;
+mod feature_fixture_output;
+mod feature_fixture_table_output;
 mod feature_history_entry_output;
 mod feature_history_output;
 mod feature_issue_output;
@@ -11,6 +14,9 @@ mod step_parameter_output;
 
 pub use example_output::ExampleOutput;
 pub use feature_detailed_output::FeatureDetailedOutput;
+pub use feature_fixture_column_output::FeatureFixtureColumnOutput;
+pub use feature_fixture_output::FeatureFixtureOutput;
+pub use feature_fixture_table_output::FeatureFixtureTableOutput;
 pub use feature_history_entry_output::FeatureHistoryEntryOutput;
 pub use feature_history_output::FeatureHistoryOutput;
 pub use feature_issue_output::FeatureIssueOutput;

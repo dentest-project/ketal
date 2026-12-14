@@ -145,6 +145,7 @@ fn nested(value: &Value, key: &str) -> Result<Value, String> {
             .map(|item| nested(item, key))
             .collect::<Result<Vec<_>, _>>()
             .map(Value::Array),
+        Value::Null => Ok(Value::Null),
         _ => value
             .get(key)
             .cloned()

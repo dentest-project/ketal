@@ -27,6 +27,7 @@ impl OwnedEntityBuilder<Feature, Path> for FeatureBuilder {
                 tags: Vec::new(),
                 issues: Vec::new(),
                 scenarios: Vec::new(),
+                fixtures: Vec::new(),
             },
         }
     }
