@@ -8,6 +8,11 @@ impl Guard for AuthenticatedUserGuard {
     fn can_proceed(&self, context: &GuardContext) -> bool {
         context
             .get_context::<RequestContext>()
-            .is_some_and(|context| context.user.is_some())
+            .is_some_and(|request_context| {
+                request_context.user.is_some()
+                    && request_context
+                        .ensure_can_call(context.request().method())
+                        .is_ok()
+            })
     }
 }

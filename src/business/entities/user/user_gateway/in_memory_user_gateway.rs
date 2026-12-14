@@ -60,6 +60,10 @@ impl UserGateway for InMemoryUserGateway {
                 .project_users
                 .lock()?
                 .retain(|(_, user_id), _| *user_id != user.id);
+            self.database
+                .access_tokens
+                .lock()?
+                .retain(|_, access_token| !access_token.belongs_to(user));
             self.database.users.lock()?.remove(&user.id);
 
             Ok(())

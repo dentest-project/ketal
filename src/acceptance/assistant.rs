@@ -1,6 +1,6 @@
 use super::use_case_call::UseCaseCall;
+use crate::infrastructure::auth::AccessTokenGate;
 use axum::Router;
-use jsonrpc_usecase::JsonRpcService;
 use reqwest::{Client, StatusCode, header::WWW_AUTHENTICATE, redirect::Policy};
 use rmcp::{
     RoleClient, ServiceExt,
@@ -29,7 +29,7 @@ const AUTHORIZATION_SERVER_METADATA_PATH: &str = "/.well-known/oauth-authorizati
 pub(crate) struct Assistant {
     address: SocketAddr,
     http: Client,
-    service: JsonRpcService,
+    service: AccessTokenGate,
     client_id: Option<String>,
     tokens: HashMap<String, Tokens>,
     refusal: Option<Refusal>,
@@ -55,7 +55,7 @@ struct Discovery {
 }
 
 impl Assistant {
-    pub(crate) async fn serving(router: Router, service: JsonRpcService) -> Result<Self, String> {
+    pub(crate) async fn serving(router: Router, service: AccessTokenGate) -> Result<Self, String> {
         let listener = TcpListener::bind((LOOPBACK, 0))
             .await
             .map_err(|error| format!("Dentest cannot listen: {error}"))?;

@@ -2,7 +2,8 @@
   "openrpc": "1.3.2",
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
-    "version": "0.19.0"
+    "description": "Requests are authenticated with a bearer token in the Authorization header: either the token returned by Login or an access token created with CreateAccessToken. An access token acts with the rights of its owner. It can never call the use cases that manage the account, its assistants or its access tokens, which fail with AccessTokenCannotManageAccount. With the read scope alone it only calls reading use cases, the others fail with AccessTokenNotAllowedToWrite.",
+    "version": "0.20.0"
   },
   "methods": [
     {
@@ -37,6 +38,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -106,6 +111,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -173,6 +182,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20013,
           "message": "UserNotAllowedToAdministrateOrganization"
         },
@@ -236,6 +249,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -291,6 +308,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20079,
           "message": "AssistantAuthorizationRequestNotFound"
         },
@@ -332,6 +353,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20013,
@@ -379,6 +404,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20019,
@@ -450,6 +479,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20035,
@@ -535,6 +568,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -606,6 +643,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -675,6 +716,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -723,6 +768,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
         },
         {
           "code": 20002,
@@ -796,6 +845,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20035,
           "message": "OrganizationArchived"
         },
@@ -859,6 +912,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -889,6 +946,76 @@
         {
           "code": 20066,
           "message": "FeatureHasNoBackground"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "CreateAccessToken",
+      "summary": "Create an access token for the authenticated user.",
+      "description": "The user must be authenticated. The token authenticates its owner on the JSON-RPC endpoint when sent as a bearer token. It is only returned here. The read scope allows reading use cases only, the write scope allows every use case an access token may call.",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "scopes",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          }
+        },
+        {
+          "name": "lifetime",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "30_days",
+              "90_days",
+              "1_year",
+              "no_expiry"
+            ],
+            "default": "90_days"
+          }
+        }
+      ],
+      "result": {
+        "name": "accessToken",
+        "schema": {
+          "$ref": "#/components/schemas/CreatedAccessTokenOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
         },
         {
           "code": 20002,
@@ -969,6 +1096,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1031,6 +1162,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -1121,6 +1256,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1189,6 +1328,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1240,6 +1383,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20010,
@@ -1307,6 +1454,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20035,
@@ -1422,6 +1573,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1499,6 +1654,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1544,6 +1703,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -1593,6 +1756,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1638,6 +1805,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -1691,6 +1862,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1742,6 +1917,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20013,
           "message": "UserNotAllowedToAdministrateOrganization"
         },
@@ -1785,6 +1964,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20019,
           "message": "UserNotAllowedToAdministrateProject"
         },
@@ -1826,6 +2009,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -1873,6 +2060,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
         },
         {
           "code": 20079,
@@ -1926,6 +2117,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -1977,6 +2172,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20088,
           "message": "AssistantConnectionNotFound"
         },
@@ -2022,6 +2221,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -2116,6 +2319,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20081,
           "message": "AuthorizationCodeNotFound"
         },
@@ -2195,6 +2402,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -2288,6 +2499,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -2402,6 +2617,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -2469,6 +2688,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20033,
           "message": "OrganizationNeedsAnAdministrator"
         },
@@ -2514,6 +2737,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20032,
@@ -2582,6 +2809,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -2612,6 +2843,36 @@
       ]
     },
     {
+      "name": "ListMyAccessTokens",
+      "summary": "List the access tokens of the authenticated user.",
+      "description": "The user must be authenticated.",
+      "params": [],
+      "result": {
+        "name": "accessTokens",
+        "schema": {
+          "$ref": "#/components/schemas/AccessTokenListOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "ListMyAssistants",
       "summary": "List the assistants connected to the authenticated user.",
       "description": "The user must be authenticated.",
@@ -2626,6 +2887,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
         },
         {
           "code": 20002,
@@ -3053,6 +3318,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20004,
           "message": "InvalidCredentials"
         },
@@ -3098,6 +3367,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3149,6 +3422,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3208,6 +3485,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3275,6 +3556,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3348,6 +3633,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -3413,6 +3702,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3488,6 +3781,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -3651,6 +3948,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20086,
           "message": "RefreshTokenNotFound"
         },
@@ -3704,6 +4005,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20021,
@@ -3765,6 +4070,10 @@
         }
       },
       "errors": [
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
         {
           "code": 20001,
           "message": "UserAlreadyExists"
@@ -3828,6 +4137,10 @@
         }
       },
       "errors": [
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
         {
           "code": 20074,
           "message": "InvalidRedirectUri"
@@ -3915,6 +4228,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -3984,6 +4301,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20035,
           "message": "OrganizationArchived"
         },
@@ -4041,6 +4362,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4106,6 +4431,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -4167,6 +4496,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20035,
@@ -4234,6 +4567,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4304,6 +4641,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -4366,6 +4707,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4432,6 +4777,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20035,
           "message": "OrganizationArchived"
         },
@@ -4490,6 +4839,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4557,6 +4910,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4671,6 +5028,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20072,
           "message": "AssistantNotFound"
         },
@@ -4731,6 +5092,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20007,
           "message": "UserNotFound"
         },
@@ -4784,6 +5149,10 @@
       },
       "errors": [
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20007,
           "message": "UserNotFound"
         },
@@ -4825,6 +5194,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -4958,6 +5331,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -4980,6 +5357,49 @@
         {
           "code": 20045,
           "message": "DomainFixtureNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "RevokeAccessToken",
+      "summary": "Revoke an access token of the authenticated user.",
+      "description": "The user must be authenticated and own the access token. The token can no longer be used.",
+      "params": [
+        {
+          "name": "accessTokenId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
+          "code": 20095,
+          "message": "AccessTokenNotFound"
         },
         {
           "code": 20002,
@@ -5053,6 +5473,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -5202,6 +5626,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
         },
         {
           "code": 20079,
@@ -5579,6 +6007,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -5642,6 +6074,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20018,
           "message": "UserNotAllowedToWriteInProject"
         },
@@ -5703,6 +6139,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -5780,6 +6220,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -5851,6 +6295,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -5918,6 +6366,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -5977,6 +6429,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20013,
           "message": "UserNotAllowedToAdministrateOrganization"
         },
@@ -6022,6 +6478,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20019,
@@ -6081,6 +6541,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -6144,6 +6608,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -6215,6 +6683,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -6304,6 +6776,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20096,
+          "message": "AccessTokenCannotManageAccount"
+        },
+        {
           "code": 20001,
           "message": "UserAlreadyExists"
         },
@@ -6353,6 +6829,10 @@
         {
           "code": -32001,
           "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
         },
         {
           "code": 20034,
@@ -6450,6 +6930,10 @@
           "message": "Access denied"
         },
         {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
           "code": 20034,
           "message": "ProjectArchived"
         },
@@ -6486,6 +6970,69 @@
   ],
   "components": {
     "schemas": {
+      "AccessTokenListOutput": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AccessTokenOutput"
+        }
+      },
+      "AccessTokenOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "AssistantAuthorizationRequestOutput": {
         "type": "object",
         "additionalProperties": false,
@@ -6678,6 +7225,67 @@
           },
           "targetFixture": {
             "$ref": "#/components/schemas/FixtureSummaryOutput"
+          }
+        }
+      },
+      "CreatedAccessTokenOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "token"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "type": "string"
           }
         }
       },

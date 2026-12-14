@@ -14,7 +14,10 @@ use std::sync::Arc;
 use crate::{
     business::entities::user::user_gateway::SqlxUserGateway,
     infrastructure::{
-        auth::{AssistantAccess, AssistantRequestContextBuilder, RequestContextBuilder},
+        auth::{
+            AccessTokenAccess, AccessTokenGate, AssistantAccess, AssistantRequestContextBuilder,
+            RequestContextBuilder,
+        },
         mcp::{self, ToolCatalogueError},
         oauth,
         transaction::configure_postgres_transactions,
@@ -31,7 +34,8 @@ pub async fn apply_database_migrations() -> Result<(), sqlx::migrate::MigrateErr
 
 pub fn build_service() -> Result<JsonRpcService, RegistrationError> {
     configure_postgres_transactions();
-    let context_builder = RequestContextBuilder::new(Arc::new(SqlxUserGateway::new()));
+    let context_builder =
+        RequestContextBuilder::new(Arc::new(SqlxUserGateway::new()), access_token_access());
 
     JsonRpcService::builder()
         .endpoint("/rpc")
@@ -41,6 +45,10 @@ pub fn build_service() -> Result<JsonRpcService, RegistrationError> {
             async move { context_builder.build(request).await }
         })
         .build()
+}
+
+pub fn guard_against_access_tokens(service: JsonRpcService) -> AccessTokenGate {
+    AccessTokenGate::new(service, access_token_access())
 }
 
 pub fn build_assistant_service() -> Result<JsonRpcService, RegistrationError> {
@@ -72,6 +80,10 @@ pub fn assistant_router(
     )?;
 
     Ok(mcp.merge(oauth::router(service, authorization_server, client_url)))
+}
+
+fn access_token_access() -> AccessTokenAccess {
+    AccessTokenAccess::new(wiring::access_token_gateway())
 }
 
 fn assistant_access() -> AssistantAccess {

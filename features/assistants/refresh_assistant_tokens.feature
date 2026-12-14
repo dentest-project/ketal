@@ -18,7 +18,7 @@ Feature: Refresh assistant tokens
     Then the answer contains:
       | access token  | access-token-1 |
       | token type    | Bearer         |
-      | refresh token | secret 1       |
+      | refresh token | secret-1       |
       | scope         | read           |
 
   Scenario: A refresh token is used once
@@ -35,10 +35,10 @@ Feature: Refresh assistant tokens
       | refresh token | fresh token |
       | assistant     | Claude      |
     And I want to refresh the assistant tokens with:
-      | refresh token | secret 1 |
+      | refresh token | secret-1 |
       | assistant     | Claude   |
     Then the answer contains:
-      | refresh token | secret 2 |
+      | refresh token | secret-2 |
 
   Scenario: A refresh token expires
     When I want to refresh the assistant tokens with:

@@ -1,3 +1,6 @@
+mod access_token_cannot_manage_account_error;
+mod access_token_not_allowed_to_write_error;
+mod access_token_not_found_error;
 mod assistant_authorization_request_expired_error;
 mod assistant_authorization_request_not_found_error;
 mod assistant_connection_not_found_error;
@@ -94,6 +97,9 @@ mod user_not_found_error;
 mod user_not_part_of_organization_error;
 mod user_not_part_of_project_error;
 
+pub(crate) use access_token_cannot_manage_account_error::AccessTokenCannotManageAccountError;
+pub(crate) use access_token_not_allowed_to_write_error::AccessTokenNotAllowedToWriteError;
+pub(crate) use access_token_not_found_error::AccessTokenNotFoundError;
 pub(crate) use assistant_authorization_request_expired_error::AssistantAuthorizationRequestExpiredError;
 pub(crate) use assistant_authorization_request_not_found_error::AssistantAuthorizationRequestNotFoundError;
 pub(crate) use assistant_connection_not_found_error::AssistantConnectionNotFoundError;

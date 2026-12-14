@@ -1,4 +1,6 @@
-use crate::business::entities::assistant_scope::AssistantScope;
+use crate::business::{
+    entities::assistant_scope::AssistantScope, grants, is_kept_from_delegates, only_reads,
+};
 use rmcp::model::{JsonObject, Tool, ToolAnnotations};
 use serde_json::{Map, Value, json};
 use std::{
@@ -10,24 +12,6 @@ use std::{
 const SPECIFICATION: &str = include_str!("../../../openrpc.json");
 const COMPONENT_REFERENCE: &str = "#/components/schemas/";
 const DEFINITION_REFERENCE: &str = "#/$defs/";
-const USE_CASES_KEPT_FROM_ASSISTANTS: [&str; 15] = [
-    "Register",
-    "Login",
-    "RequestPasswordReset",
-    "ResetPassword",
-    "CloseMyAccount",
-    "UpdateMyPersonalInformation",
-    "RegisterAssistant",
-    "RequestAssistantAuthorization",
-    "ShowAssistantAuthorizationRequest",
-    "ApproveAssistantAuthorizationRequest",
-    "DenyAssistantAuthorizationRequest",
-    "ExchangeAssistantAuthorizationCode",
-    "RefreshAssistantTokens",
-    "ListMyAssistants",
-    "DisconnectAssistant",
-];
-const READING_PREFIXES: [&str; 6] = ["Show", "List", "Search", "Pull", "Reveal", "WhoAmI"];
 
 pub(super) struct ToolCatalogue {
     tools: BTreeMap<String, Tool>,
@@ -50,7 +34,7 @@ impl ToolCatalogue {
 
         for method in methods {
             let tool = tool_of(method, &components)?;
-            if !USE_CASES_KEPT_FROM_ASSISTANTS.contains(&tool.name.as_ref()) {
+            if !is_kept_from_delegates(&tool.name) {
                 tools.insert(tool.name.to_string(), tool);
             }
         }
@@ -61,14 +45,14 @@ impl ToolCatalogue {
     pub(super) fn tools_granted_by(&self, scopes: &[AssistantScope]) -> Vec<Tool> {
         self.tools
             .values()
-            .filter(|tool| is_granted_by(tool, scopes))
+            .filter(|tool| grants(scopes, &tool.name))
             .cloned()
             .collect()
     }
 
     pub(super) fn is_granted_by(&self, name: &str, scopes: &[AssistantScope]) -> bool {
         self.tool(name)
-            .is_none_or(|tool| is_granted_by(tool, scopes))
+            .is_none_or(|tool| grants(scopes, &tool.name))
     }
 
     pub(super) fn tool(&self, name: &str) -> Option<&Tool> {
@@ -87,17 +71,6 @@ impl Display for ToolCatalogueError {
 
 impl std::error::Error for ToolCatalogueError {}
 
-fn is_granted_by(tool: &Tool, scopes: &[AssistantScope]) -> bool {
-    let only_reads = tool
-        .annotations
-        .as_ref()
-        .and_then(|annotations| annotations.read_only_hint)
-        == Some(true);
-
-    scopes.contains(&AssistantScope::Write)
-        || (only_reads && scopes.contains(&AssistantScope::Read))
-}
-
 fn tool_of(method: &Value, components: &Map<String, Value>) -> Result<Tool, ToolCatalogueError> {
     let name = text_of(method, "name")
         .ok_or_else(|| ToolCatalogueError(format!("A method has no name: {method}")))?;
@@ -107,11 +80,8 @@ fn tool_of(method: &Value, components: &Map<String, Value>) -> Result<Tool, Tool
         None => summary.to_owned(),
     };
     let input_schema = input_schema_of(name, method, components)?;
-    let annotations = ToolAnnotations::with_title(summary.trim_end_matches('.')).read_only(
-        READING_PREFIXES
-            .iter()
-            .any(|prefix| name.starts_with(prefix)),
-    );
+    let annotations =
+        ToolAnnotations::with_title(summary.trim_end_matches('.')).read_only(only_reads(name));
 
     Ok(
         Tool::new(name.to_owned(), description, Arc::new(input_schema))

@@ -12,6 +12,6 @@ impl SecretGenerator for FakeSecretGenerator {
     fn generate(&self) -> String {
         let number = self.generated.fetch_add(1, Ordering::SeqCst) + 1;
 
-        format!("secret {number}")
+        format!("secret-{number}")
     }
 }

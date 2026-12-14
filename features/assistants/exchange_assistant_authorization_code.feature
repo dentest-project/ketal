@@ -24,7 +24,7 @@ Feature: Exchange an assistant authorization code
       | access token  | access-token-1 |
       | token type    | Bearer         |
       | expires in    | 3600           |
-      | refresh token | secret 1       |
+      | refresh token | secret-1       |
       | scope         | read write     |
 
   Scenario: A code is exchanged once

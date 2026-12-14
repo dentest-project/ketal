@@ -8,6 +8,9 @@ use crate::{
     business::{
         EntityBuilder, OwnedEntityBuilder, RelationshipBuilder,
         entities::{
+            access_token::{
+                AccessTokenBuilder, AccessTokenLifetime, access_token_gateway::AccessTokenGateway,
+            },
             assistant::{Assistant, AssistantBuilder, assistant_gateway::AssistantGateway},
             assistant_authorization_code::{
                 AssistantAuthorizationCodeBuilder,
@@ -80,6 +83,7 @@ pub(crate) struct Gateways {
     steps: Arc<dyn StepGateway>,
     domain_entities: Arc<dyn DomainEntityGateway>,
     domain_fixtures: Arc<dyn DomainFixtureGateway>,
+    access_tokens: Arc<dyn AccessTokenGateway>,
     assistants: Arc<dyn AssistantGateway>,
     assistant_authorization_requests: Arc<dyn AssistantAuthorizationRequestGateway>,
     assistant_authorization_codes: Arc<dyn AssistantAuthorizationCodeGateway>,
@@ -102,6 +106,7 @@ impl Gateways {
             steps: wiring::step_gateway(),
             domain_entities: wiring::domain_entity_gateway(),
             domain_fixtures: wiring::domain_fixture_gateway(),
+            access_tokens: wiring::access_token_gateway(),
             assistants: wiring::assistant_gateway(),
             assistant_authorization_requests: wiring::assistant_authorization_request_gateway(),
             assistant_authorization_codes: wiring::assistant_authorization_code_gateway(),
@@ -704,6 +709,31 @@ impl<'a> Background<'a> {
         stored(self.gateways.assistant_connections.save(&connection)).await?;
         self.names
             .remember(&format!("{username}'s {assistant}"), connection.id());
+
+        Ok(())
+    }
+
+    pub(crate) async fn create_access_token(
+        &mut self,
+        username: &str,
+        secret: &str,
+        name: &str,
+        scopes: &str,
+        lifetime: Option<AccessTokenLifetime>,
+        expired_minutes_ago: Option<u64>,
+    ) -> Result<(), String> {
+        let user = self.user(username).await?;
+        let mut access_token = AccessTokenBuilder::within(&user)
+            .with_name(name.to_owned())
+            .with_scopes(choices(scopes)?)
+            .with_lifetime(lifetime.unwrap_or_default())
+            .with_secret(secret)
+            .build();
+        if let Some(minutes) = expired_minutes_ago {
+            access_token.expired_minutes_ago(minutes);
+        }
+        stored(self.gateways.access_tokens.save(&access_token)).await?;
+        self.names.remember(name, access_token.id());
 
         Ok(())
     }

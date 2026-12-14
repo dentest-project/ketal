@@ -41,6 +41,9 @@ Feature: Use Dentest from an assistant
       | RegisterAssistant           |
       | ListMyAssistants            |
       | DisconnectAssistant         |
+      | CreateAccessToken           |
+      | ListMyAccessTokens          |
+      | RevokeAccessToken           |
 
   Scenario: The assistant knows which tools only read
     Given I am signed in as Alice

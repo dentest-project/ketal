@@ -5,12 +5,12 @@ use axum::{
     },
     serve,
 };
-use jsonrpc_usecase::axum as jsonrpc_axum;
 use ketal::{
     apply_database_migrations, assistant_router, build_assistant_service, build_service,
+    guard_against_access_tokens,
     infrastructure::{
         config::{allowed_origin, cors_allowed_origin, mcp_allowed_hosts, server_bind_address},
-        live,
+        live, rpc,
     },
     relay_feature_changes,
 };
@@ -48,8 +48,9 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    let app = jsonrpc_axum::router(service.clone())
-        .merge(live::router(service))
+    let guarded_service = guard_against_access_tokens(service);
+    let app = rpc::router(guarded_service.clone())
+        .merge(live::router(guarded_service))
         .merge(assistants)
         .layer(cors);
     let bind_addr = server_bind_address();

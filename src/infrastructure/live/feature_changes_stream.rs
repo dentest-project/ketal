@@ -1,4 +1,5 @@
 use super::{FeatureFollowing, FeatureNews};
+use crate::infrastructure::{auth::AccessTokenGate, rpc::request_headers};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -10,7 +11,6 @@ use axum::{
     routing::get,
 };
 use futures_util::stream;
-use jsonrpc_usecase::{JsonRpcService, RequestHeaders};
 use serde_json::Value;
 use std::convert::Infallible;
 use uuid::Uuid;
@@ -20,14 +20,14 @@ const USER_NOT_ALLOWED_TO_READ_PROJECT: i64 = 20_017;
 const ACCESS_DENIED: i64 = -32_001;
 const INVALID_PARAMS: i64 = -32_602;
 
-pub fn router(service: JsonRpcService) -> Router {
+pub fn router(service: AccessTokenGate) -> Router {
     Router::new()
         .route("/features/{feature_id}/changes", get(follow))
         .with_state(service)
 }
 
 async fn follow(
-    State(service): State<JsonRpcService>,
+    State(service): State<AccessTokenGate>,
     Path(feature_id): Path<Uuid>,
     headers: HeaderMap,
 ) -> Response {
@@ -50,15 +50,6 @@ async fn follow(
                 .into_response()
         }
     }
-}
-
-fn request_headers(headers: &HeaderMap) -> RequestHeaders {
-    RequestHeaders::new(headers.iter().filter_map(|(name, value)| {
-        value
-            .to_str()
-            .ok()
-            .map(|value| (name.as_str(), value.to_owned()))
-    }))
 }
 
 fn event_of(news: &FeatureNews) -> Event {

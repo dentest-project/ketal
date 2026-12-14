@@ -1,6 +1,8 @@
-use super::use_case_call::ACTOR_HEADER;
-use crate::infrastructure::live::{FeatureFollowing, FeatureNews};
-use jsonrpc_usecase::{JsonRpcService, RequestHeaders};
+use crate::infrastructure::{
+    auth::AccessTokenGate,
+    live::{FeatureFollowing, FeatureNews},
+};
+use jsonrpc_usecase::RequestHeaders;
 use serde_json::Value;
 use std::time::Duration;
 use tokio::time::timeout;
@@ -15,8 +17,11 @@ pub(crate) struct Follower {
 }
 
 impl Follower {
-    pub(crate) async fn start(service: JsonRpcService, actor: String, feature_id: Uuid) -> Self {
-        let headers = RequestHeaders::new([(ACTOR_HEADER.to_owned(), actor)]);
+    pub(crate) async fn start(
+        service: AccessTokenGate,
+        headers: RequestHeaders,
+        feature_id: Uuid,
+    ) -> Self {
         match FeatureFollowing::start(service, headers, feature_id).await {
             Ok((following, FeatureNews::Following { feature })) => Self {
                 following: Ok(following),

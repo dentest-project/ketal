@@ -1,3 +1,4 @@
+pub mod access_token;
 pub mod assistant;
 pub mod domain_entity;
 pub mod domain_fixture;

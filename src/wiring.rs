@@ -1,5 +1,6 @@
 use crate::business::{
     entities::{
+        access_token::access_token_gateway::AccessTokenGateway,
         assistant::assistant_gateway::AssistantGateway,
         assistant_authorization_code::assistant_authorization_code_gateway::AssistantAuthorizationCodeGateway,
         assistant_authorization_request::assistant_authorization_request_gateway::AssistantAuthorizationRequestGateway,
@@ -33,6 +34,10 @@ pub(crate) use implementations::{
     ScenarioStorage, fake_assistant_metadata_documents, fake_issue_tracker_client,
     while_wiring_scenario,
 };
+
+pub(crate) fn access_token_gateway() -> Arc<dyn AccessTokenGateway> {
+    implementations::access_token_gateway()
+}
 
 pub(crate) fn assistant_gateway() -> Arc<dyn AssistantGateway> {
     implementations::assistant_gateway()
@@ -147,6 +152,7 @@ pub(crate) fn token_generator() -> Arc<dyn TokenGenerator> {
 mod implementations {
     use crate::{
         business::entities::{
+            access_token::access_token_gateway::SqlxAccessTokenGateway,
             assistant::assistant_gateway::SqlxAssistantGateway,
             assistant_authorization_code::assistant_authorization_code_gateway::SqlxAssistantAuthorizationCodeGateway,
             assistant_authorization_request::assistant_authorization_request_gateway::SqlxAssistantAuthorizationRequestGateway,
@@ -183,6 +189,10 @@ mod implementations {
         },
     };
     use std::sync::Arc;
+
+    pub(super) fn access_token_gateway() -> Arc<SqlxAccessTokenGateway> {
+        Arc::new(SqlxAccessTokenGateway::new())
+    }
 
     pub(super) fn assistant_gateway() -> Arc<SqlxAssistantGateway> {
         Arc::new(SqlxAssistantGateway::new())
@@ -302,6 +312,7 @@ mod implementations {
 mod implementations {
     #[cfg(feature = "sqlx-acceptance")]
     use crate::business::entities::{
+        access_token::access_token_gateway::SqlxAccessTokenGateway,
         assistant::assistant_gateway::SqlxAssistantGateway,
         assistant_authorization_code::assistant_authorization_code_gateway::SqlxAssistantAuthorizationCodeGateway,
         assistant_authorization_request::assistant_authorization_request_gateway::SqlxAssistantAuthorizationRequestGateway,
@@ -319,6 +330,7 @@ mod implementations {
     };
     use crate::business::{
         entities::{
+            access_token::access_token_gateway::{AccessTokenGateway, InMemoryAccessTokenGateway},
             assistant::assistant_gateway::{AssistantGateway, InMemoryAssistantGateway},
             assistant_authorization_code::assistant_authorization_code_gateway::{
                 AssistantAuthorizationCodeGateway, InMemoryAssistantAuthorizationCodeGateway,
@@ -435,6 +447,12 @@ mod implementations {
         };
     }
 
+    gateway!(
+        access_token_gateway,
+        AccessTokenGateway,
+        InMemoryAccessTokenGateway,
+        SqlxAccessTokenGateway
+    );
     gateway!(
         assistant_gateway,
         AssistantGateway,

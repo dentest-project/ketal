@@ -14,14 +14,14 @@ Feature: Approve an assistant authorization request
     When I want to approve the assistant authorization request with:
       | request | Connect Claude |
     Then the answer contains:
-      | redirect uri | https://claude.ai/callback?code=secret+1&state=xyz&iss=https%3A%2F%2Fdentest.test |
+      | redirect uri | https://claude.ai/callback?code=secret-1&state=xyz&iss=https%3A%2F%2Fdentest.test |
 
   Scenario: The code lets the assistant act for the person who approved
     Given I am signed in as Alice
     When I want to approve the assistant authorization request with:
       | request | Connect Claude |
     And I want to exchange the assistant authorization code with:
-      | code          | secret 1                                    |
+      | code          | secret-1                                    |
       | code verifier | dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk |
       | redirect uri  | https://claude.ai/callback                  |
       | assistant     | Claude                                      |

@@ -2,6 +2,7 @@
 
 use crate::business::{
     entities::{
+        access_token::AccessToken,
         assistant::Assistant,
         assistant_authorization_code::AssistantAuthorizationCode,
         assistant_authorization_request::AssistantAuthorizationRequest,
@@ -50,6 +51,7 @@ impl<K: Clone + Ord, V: Clone> Table<K, V> {
 #[derive(Default)]
 pub(crate) struct InMemoryDatabase {
     pub(crate) users: Table<Uuid, User>,
+    pub(crate) access_tokens: Table<Uuid, AccessToken>,
     pub(crate) assistants: Table<String, Assistant>,
     pub(crate) assistant_authorization_requests: Table<Uuid, AssistantAuthorizationRequest>,
     pub(crate) assistant_authorization_codes: Table<Uuid, AssistantAuthorizationCode>,

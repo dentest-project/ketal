@@ -32,7 +32,7 @@ impl AssistantRequestContextBuilder {
             None => None,
         };
 
-        RequestContext { user }
+        RequestContext::of_signed_in(user)
     }
 
     async fn user_granting(&self, token: &str) -> Option<User> {

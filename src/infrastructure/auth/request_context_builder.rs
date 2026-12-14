@@ -1,4 +1,4 @@
-use super::jwt_token_decoder::JwtTokenDecoder;
+use super::{access_token_access::AccessTokenAccess, jwt_token_decoder::JwtTokenDecoder};
 use crate::{
     business::{
         RequestContext,
@@ -18,17 +18,19 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct RequestContextBuilder {
     user_gateway: Arc<dyn UserGateway>,
+    access_token_access: AccessTokenAccess,
     token_decoder: Arc<JwtTokenDecoder>,
 }
 
 impl RequestContextBuilder {
-    pub fn new(user_gateway: Arc<dyn UserGateway>) -> Self {
+    pub fn new(user_gateway: Arc<dyn UserGateway>, access_token_access: AccessTokenAccess) -> Self {
         let jwt_secrets = jwt_secrets();
         let token_decoder = JwtTokenDecoder::from_public_key(jwt_secrets.public_key())
             .expect("JWT_PUBLIC_KEY should contain a usable RSA PEM public key");
 
         Self {
             user_gateway,
+            access_token_access,
             token_decoder: Arc::new(token_decoder),
         }
     }
@@ -38,12 +40,15 @@ impl RequestContextBuilder {
     }
 
     async fn build_from_headers(&self, headers: &RequestHeaders) -> RequestContext {
+        if let Some(context) = self.access_token_access.context_carried_by(headers).await {
+            return context;
+        }
         let user = match bearer_token(headers) {
             Some(token) => self.user_from_token(token).await,
             None => None,
         };
 
-        RequestContext { user }
+        RequestContext::of_signed_in(user)
     }
 
     async fn user_from_token(&self, token: &str) -> Option<User> {

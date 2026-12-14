@@ -8,5 +8,6 @@ pub mod mcp;
 pub mod oauth;
 #[cfg(not(test))]
 pub mod reactions;
+pub mod rpc;
 pub mod services;
 pub(crate) mod transaction;

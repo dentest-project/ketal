@@ -1,8 +1,12 @@
 use super::assistant::Assistant;
-use jsonrpc_usecase::{__private::UseCaseRegistration, JsonRpcService, RequestHeaders};
+use crate::infrastructure::auth::AccessTokenGate;
+use jsonrpc_usecase::{__private::UseCaseRegistration, RequestHeaders};
 use serde_json::{Map, Value, json};
 
 pub(crate) const ACTOR_HEADER: &str = "x-acting-user";
+pub(crate) const ANSWERED: &str = "answered";
+
+const AUTHORIZATION_HEADER: &str = "authorization";
 
 const ACCESS_DENIED: i64 = -32001;
 
@@ -11,6 +15,7 @@ pub(crate) struct UseCaseCall {
     use_case: String,
     arguments: Option<Map<String, Value>>,
     actor: Option<String>,
+    access_token: Option<String>,
     outcome: Option<Outcome>,
 }
 
@@ -65,6 +70,7 @@ impl UseCaseCall {
             use_case,
             arguments: None,
             actor: None,
+            access_token: None,
             outcome: None,
         })
     }
@@ -83,7 +89,12 @@ impl UseCaseCall {
         self
     }
 
-    pub(crate) async fn call(mut self, service: &JsonRpcService) -> Result<Self, String> {
+    pub(crate) fn carrying(mut self, access_token: &str) -> Self {
+        self.access_token = Some(access_token.to_owned());
+        self
+    }
+
+    pub(crate) async fn call(mut self, service: &AccessTokenGate) -> Result<Self, String> {
         let mut request = json!({ "jsonrpc": "2.0", "id": 1, "method": self.use_case });
         if let (Some(arguments), Some(request)) = (&self.arguments, request.as_object_mut()) {
             request.insert("params".to_owned(), Value::Object(arguments.clone()));
@@ -91,7 +102,8 @@ impl UseCaseCall {
         let headers = RequestHeaders::new(
             self.actor
                 .iter()
-                .map(|actor| (ACTOR_HEADER.to_owned(), actor.clone())),
+                .map(|actor| (ACTOR_HEADER.to_owned(), actor.clone()))
+                .chain(self.access_token.as_deref().map(carried)),
         );
         let response = service
             .handle_value_with_headers(request, headers)
@@ -187,6 +199,57 @@ impl UseCaseCall {
     pub(crate) fn was_denied_access(&self) -> bool {
         matches!(&self.outcome, Some(Outcome::Failure { code, .. }) if *code == ACCESS_DENIED)
     }
+}
+
+pub(crate) fn carried(access_token: &str) -> (String, String) {
+    (
+        AUTHORIZATION_HEADER.to_owned(),
+        format!("Bearer {access_token}"),
+    )
+}
+
+pub(crate) async fn call_together(
+    service: &AccessTokenGate,
+    access_token: &str,
+    actions: &[String],
+) -> Result<Vec<(String, String)>, String> {
+    let calls = actions
+        .iter()
+        .enumerate()
+        .map(|(position, action)| {
+            let call = UseCaseCall::of(action)?;
+
+            Ok(json!({ "jsonrpc": "2.0", "id": position, "method": call.use_case() }))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let responses = service
+        .handle_value_with_headers(
+            Value::Array(calls),
+            RequestHeaders::new([carried(access_token)]),
+        )
+        .await
+        .ok_or("The use cases did not answer")?;
+    let responses = responses
+        .as_array()
+        .filter(|responses| responses.len() == actions.len())
+        .ok_or_else(|| format!("Unexpected response: {responses}"))?;
+
+    actions
+        .iter()
+        .zip(responses)
+        .enumerate()
+        .map(|(position, (action, response))| {
+            if response.get("id").and_then(Value::as_u64) != u64::try_from(position).ok() {
+                return Err(format!("Unexpected response to {action}: {response}"));
+            }
+            let ending = match Outcome::of(response)? {
+                Outcome::Answer(_) => ANSWERED.to_owned(),
+                Outcome::Failure { message, .. } => words_of(&message),
+            };
+
+            Ok((action.clone(), ending))
+        })
+        .collect()
 }
 
 pub(crate) fn use_case_named(action: &str) -> String {

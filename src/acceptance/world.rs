@@ -7,7 +7,7 @@ use super::{
     names::Names,
     persistence::Persistence,
     reactions::Reactions,
-    use_case_call::{ACTOR_HEADER, UseCaseCall},
+    use_case_call::{ACTOR_HEADER, UseCaseCall, call_together, carried},
 };
 use crate::{
     assistant_router, build_assistant_service,
@@ -18,12 +18,15 @@ use crate::{
         error::GatewayError,
     },
     feature_changes::relay_postgres_notifications,
-    infrastructure::transaction::{TransactionError, run_in_transaction},
+    infrastructure::{
+        auth::{AccessTokenAccess, AccessTokenGate},
+        transaction::{TransactionError, run_in_transaction},
+    },
     wiring,
 };
 use axum::Router;
 use cucumber::World;
-use jsonrpc_usecase::JsonRpcService;
+use jsonrpc_usecase::{JsonRpcService, RequestHeaders};
 use rmcp::model::Tool;
 use serde_json::Value;
 use std::{collections::HashMap, fmt, sync::Arc};
@@ -37,7 +40,7 @@ pub(crate) struct AcceptanceWorld {
     gateways: Gateways,
     reactions: Reactions,
     issue_trackers: Arc<FakeIssueTrackerClient>,
-    service: JsonRpcService,
+    guarded_service: AccessTokenGate,
     assistant_router: Router,
     names: Names,
     actor: Option<String>,
@@ -45,6 +48,7 @@ pub(crate) struct AcceptanceWorld {
     followers: HashMap<String, Follower>,
     assistant: Option<Assistant>,
     offered_tools: Vec<Tool>,
+    endings: Vec<(String, String)>,
 }
 
 impl fmt::Debug for AcceptanceWorld {
@@ -66,15 +70,22 @@ impl AcceptanceWorld {
             let reactions = Reactions::wired();
             let issue_trackers = wiring::fake_issue_tracker_client();
             let users = gateways.users.clone();
+            let access_token_access = AccessTokenAccess::new(wiring::access_token_gateway());
+            let access_tokens = access_token_access.clone();
             let service = JsonRpcService::builder()
                 .endpoint("/rpc")
                 .async_context_builder(move |request| {
                     let users = users.clone();
-                    let actor = request.headers().get(ACTOR_HEADER).map(str::to_owned);
+                    let access_tokens = access_tokens.clone();
 
                     async move {
-                        RequestContext {
-                            user: acting_user(users, actor).await,
+                        match access_tokens.context_carried_by(request.headers()).await {
+                            Some(context) => context,
+                            None => {
+                                let actor = request.headers().get(ACTOR_HEADER).map(str::to_owned);
+
+                                RequestContext::of_signed_in(acting_user(users, actor).await)
+                            }
                         }
                     }
                 })
@@ -91,15 +102,17 @@ impl AcceptanceWorld {
             )
             .map_err(|error| format!("The assistants cannot be served: {error}"))?;
 
+            let guarded_service = AccessTokenGate::new(service.clone(), access_token_access);
+
             Ok::<_, String>((
                 gateways,
                 reactions,
                 issue_trackers,
-                service,
+                guarded_service,
                 assistant_router,
             ))
         });
-        let (gateways, reactions, issue_trackers, service, assistant_router) =
+        let (gateways, reactions, issue_trackers, guarded_service, assistant_router) =
             wired.map_err(std::io::Error::other)?;
 
         Ok(Self {
@@ -108,7 +121,7 @@ impl AcceptanceWorld {
             gateways,
             reactions,
             issue_trackers,
-            service,
+            guarded_service,
             assistant_router,
             names: Names::default(),
             actor: None,
@@ -116,6 +129,7 @@ impl AcceptanceWorld {
             followers: HashMap::new(),
             assistant: None,
             offered_tools: Vec::new(),
+            endings: Vec::new(),
         })
     }
 
@@ -141,10 +155,42 @@ impl AcceptanceWorld {
         let call = self
             .prepared_call(actor, action, rows)
             .await?
-            .call(&self.service)
+            .call(&self.guarded_service)
             .await?;
 
         self.remember(call).await
+    }
+
+    pub(crate) async fn call_with_access_token(
+        &mut self,
+        access_token: &str,
+        action: &str,
+        rows: Option<&[Vec<String>]>,
+    ) -> Result<(), String> {
+        let call = self
+            .prepared_call(None, action, rows)
+            .await?
+            .by(None)
+            .carrying(access_token)
+            .call(&self.guarded_service)
+            .await?;
+
+        self.remember(call).await
+    }
+
+    pub(crate) async fn call_together_with_access_token(
+        &mut self,
+        access_token: &str,
+        actions: &[String],
+    ) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+        self.endings = call_together(&self.guarded_service, access_token, actions).await?;
+
+        Ok(())
+    }
+
+    pub(crate) fn endings(&self) -> &[(String, String)] {
+        &self.endings
     }
 
     pub(crate) async fn ask_assistant(
@@ -257,7 +303,8 @@ impl AcceptanceWorld {
     async fn assistant(&mut self) -> Result<&mut Assistant, String> {
         if self.assistant.is_none() {
             self.assistant = Some(
-                Assistant::serving(self.assistant_router.clone(), self.service.clone()).await?,
+                Assistant::serving(self.assistant_router.clone(), self.guarded_service.clone())
+                    .await?,
             );
         }
 
@@ -271,9 +318,32 @@ impl AcceptanceWorld {
         if self.persistence.notifies_through_postgres() {
             relay_postgres_notifications().await;
         }
+        let headers = RequestHeaders::new([(ACTOR_HEADER.to_owned(), actor.clone())]);
+
+        self.start_following(actor, feature, headers).await
+    }
+
+    pub(crate) async fn follow_with_access_token(
+        &mut self,
+        agent: String,
+        feature: &str,
+        access_token: &str,
+    ) -> Result<(), String> {
+        self.ensure_storage_is_emptied().await?;
+        let headers = RequestHeaders::new([carried(access_token)]);
+
+        self.start_following(agent, feature, headers).await
+    }
+
+    async fn start_following(
+        &mut self,
+        follower: String,
+        feature: &str,
+        headers: RequestHeaders,
+    ) -> Result<(), String> {
         let feature_id = self.names.identifier_of(feature)?;
-        let follower = Follower::start(self.service.clone(), actor.clone(), feature_id).await;
-        self.followers.insert(actor, follower);
+        let following = Follower::start(self.guarded_service.clone(), headers, feature_id).await;
+        self.followers.insert(follower, following);
 
         Ok(())
     }

@@ -1,12 +1,15 @@
 use super::FeatureNews;
-use crate::feature_changes::{FeatureChange, subscribe};
-use jsonrpc_usecase::{JsonRpcService, RequestHeaders};
+use crate::{
+    feature_changes::{FeatureChange, subscribe},
+    infrastructure::auth::AccessTokenGate,
+};
+use jsonrpc_usecase::RequestHeaders;
 use serde_json::{Value, json};
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use uuid::Uuid;
 
 pub struct FeatureFollowing {
-    service: JsonRpcService,
+    service: AccessTokenGate,
     headers: RequestHeaders,
     feature_id: Uuid,
     changes: Receiver<FeatureChange>,
@@ -15,7 +18,7 @@ pub struct FeatureFollowing {
 
 impl FeatureFollowing {
     pub async fn start(
-        service: JsonRpcService,
+        service: AccessTokenGate,
         headers: RequestHeaders,
         feature_id: Uuid,
     ) -> Result<(Self, FeatureNews), Value> {
