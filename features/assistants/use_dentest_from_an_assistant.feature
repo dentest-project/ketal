@@ -32,14 +32,15 @@ Feature: Use Dentest from an assistant
     Given I am signed in as Alice
     When my assistant looks at its tools
     Then the assistant is not offered these tools:
-      | Register             |
-      | Login                |
-      | RequestPasswordReset |
-      | ResetPassword        |
-      | CloseMyAccount       |
-      | RegisterAssistant    |
-      | ListMyAssistants     |
-      | DisconnectAssistant  |
+      | Register                    |
+      | Login                       |
+      | RequestPasswordReset        |
+      | ResetPassword               |
+      | CloseMyAccount              |
+      | UpdateMyPersonalInformation |
+      | RegisterAssistant           |
+      | ListMyAssistants            |
+      | DisconnectAssistant         |
 
   Scenario: The assistant knows which tools only read
     Given I am signed in as Alice

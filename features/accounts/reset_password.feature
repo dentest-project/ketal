@@ -47,3 +47,9 @@ Feature: Reset the password
       | code     | unknown code   |
       | password | battery staple |
     Then it fails because the user does not exist
+
+  Scenario: A password too long to log in with is refused
+    When I want to reset the password with:
+      | code     | magic code |
+      | password | aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa |
+    Then it fails because the params are invalid

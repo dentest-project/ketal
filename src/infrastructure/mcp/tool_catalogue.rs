@@ -10,12 +10,13 @@ use std::{
 const SPECIFICATION: &str = include_str!("../../../openrpc.json");
 const COMPONENT_REFERENCE: &str = "#/components/schemas/";
 const DEFINITION_REFERENCE: &str = "#/$defs/";
-const USE_CASES_KEPT_FROM_ASSISTANTS: [&str; 14] = [
+const USE_CASES_KEPT_FROM_ASSISTANTS: [&str; 15] = [
     "Register",
     "Login",
     "RequestPasswordReset",
     "ResetPassword",
     "CloseMyAccount",
+    "UpdateMyPersonalInformation",
     "RegisterAssistant",
     "RequestAssistantAuthorization",
     "ShowAssistantAuthorizationRequest",

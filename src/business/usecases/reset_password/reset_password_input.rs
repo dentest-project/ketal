@@ -8,6 +8,6 @@ pub struct ResetPasswordInput {
     pub code: String,
 
     #[transform(trim)]
-    #[validate(length(min = 8, max = 100))]
+    #[validate(length(min = 8, max = 64))]
     pub password: String,
 }

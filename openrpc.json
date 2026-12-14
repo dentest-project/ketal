@@ -2,7 +2,7 @@
   "openrpc": "1.3.2",
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
-    "version": "0.18.0"
+    "version": "0.18.1"
   },
   "methods": [
     {
@@ -4726,7 +4726,7 @@
           "schema": {
             "type": "string",
             "minLength": 8,
-            "maxLength": 100,
+            "maxLength": 64,
             "description": "The new plain-text password for the account. Leading and trailing whitespace is removed before validation."
           }
         }

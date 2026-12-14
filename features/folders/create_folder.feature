@@ -1,8 +1,9 @@
 Feature: Create a folder
   People allowed to write in a project organize its features in folders. Members of the project
   write when they may administrate it or write in it. Members of its organization who are not
-  part of the project write when they may administrate the organization, create projects or
-  write in its projects. Two folders of the same parent cannot have the same name.
+  part of the project write when they may administrate the organization. Those who may create
+  projects or write in its projects write in its public and internal projects, but not in its
+  private ones. Two folders of the same parent cannot have the same name.
 
   Background:
     Given these people are registered:
@@ -19,6 +20,7 @@ Feature: Create a folder
     And Dave is a member of the organization "Acme" with the permission project write
     And Erin is a member of the organization "Acme" with the permission read
     And "root of Rocket" contains the folder "Specs"
+    And Alice created the private project "Launchpad" in the organization "Acme"
 
   Scenario: A member allowed to write creates a folder
     Given I am signed in as Bob
@@ -82,3 +84,10 @@ Feature: Create a folder
       | parent folder | root of Rocket |
       | name          | Billing        |
     Then it succeeds
+
+  Scenario: Members of the organization allowed to write in its projects cannot write in its private projects
+    Given I am signed in as Dave
+    When I want to create a folder with:
+      | parent folder | root of Launchpad |
+      | name          | Billing           |
+    Then it fails because I am not allowed to write in the project

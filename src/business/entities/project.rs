@@ -176,7 +176,9 @@ impl Project {
             _ if self.is_administrated_through(organization_membership) => true,
             (Some(project_membership), _) => project_membership.can_write(),
             (None, Some(organization_membership)) => {
-                self.organization.is_some() && organization_membership.can_write_in_projects()
+                self.organization.is_some()
+                    && self.visibility != ProjectVisibility::Private
+                    && organization_membership.can_write_in_projects()
             }
             (None, None) => false,
         };
