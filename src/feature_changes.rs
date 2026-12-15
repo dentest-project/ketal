@@ -4,21 +4,45 @@ pub use feature_change::FeatureChange;
 
 use crate::database::shared_pg_pool;
 use sqlx::postgres::PgListener;
-use std::{sync::LazyLock, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    time::Duration,
+};
 use tokio::sync::{OnceCell, broadcast};
+use uuid::Uuid;
 
 pub const CHANNEL: &str = "feature_changes";
+const CHANGES_KEPT_FOR_A_LATE_FOLLOWER: usize = 64;
 
-static CHANGES: LazyLock<broadcast::Sender<FeatureChange>> =
-    LazyLock::new(|| broadcast::channel(1024).0);
+type Followings = HashMap<Uuid, broadcast::Sender<FeatureChange>>;
+
+static FOLLOWINGS: LazyLock<Mutex<Followings>> = LazyLock::new(Mutex::default);
 static RELAY: OnceCell<()> = OnceCell::const_new();
 
 pub fn announce(change: FeatureChange) {
-    let _ = CHANGES.send(change);
+    let mut followings = followings();
+    let feature_id = change.feature_id;
+    let is_heard = followings
+        .get(&feature_id)
+        .is_some_and(|followers| followers.send(change).is_ok());
+    if !is_heard {
+        followings.remove(&feature_id);
+    }
 }
 
-pub fn subscribe() -> broadcast::Receiver<FeatureChange> {
-    CHANGES.subscribe()
+pub fn subscribe(feature_id: Uuid) -> broadcast::Receiver<FeatureChange> {
+    let mut followings = followings();
+    followings.retain(|_, followers| followers.receiver_count() > 0);
+
+    followings
+        .entry(feature_id)
+        .or_insert_with(|| broadcast::channel(CHANGES_KEPT_FOR_A_LATE_FOLLOWER).0)
+        .subscribe()
+}
+
+fn followings() -> MutexGuard<'static, Followings> {
+    FOLLOWINGS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub async fn relay_postgres_notifications() {

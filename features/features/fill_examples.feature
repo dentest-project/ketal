@@ -24,7 +24,7 @@ Feature: Fill the examples of a scenario
       | feature       | Sign up                            |
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
-      | content       | <username>                         |
+      | placeholder   | username                           |
     And I want to fill the examples with:
       | feature  | Sign up              |
       | scenario | Signing up           |
@@ -39,7 +39,7 @@ Feature: Fill the examples of a scenario
       | feature       | Sign up                            |
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
-      | content       | <username>                         |
+      | placeholder   | username                           |
     And I want to fill the examples with:
       | feature  | Sign up                                  |
       | scenario | Signing up                               |

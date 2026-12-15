@@ -46,7 +46,7 @@ Feature: Turn a scenario into the background
       | feature       | Sign up                            |
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
-      | content       | <username>                         |
+      | placeholder   | username                           |
     And I want to turn the scenario into background with:
       | feature  | Sign up    |
       | scenario | Signing up |

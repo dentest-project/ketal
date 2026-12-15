@@ -1,5 +1,5 @@
 use super::{table_of, text_of};
-use crate::acceptance::world::AcceptanceWorld;
+use crate::acceptance::{placeholder::placeholder, world::AcceptanceWorld};
 use cucumber::{gherkin::Step, then};
 
 #[then(regex = r"^the answer (?:contains|shows):$")]
@@ -25,6 +25,44 @@ fn the_listed_item_reads(
     world
         .answer()?
         .ensure_listed_item_reads(&key, &identifier, &field, expected)
+}
+
+#[then(
+    regex = r#"^the (.+) of the listed item with the (.+) "(.+)" reads, where (\S+) stands for the placeholder (\S+):$"#
+)]
+fn the_listed_item_reads_with_placeholder(
+    world: &mut AcceptanceWorld,
+    step: &Step,
+    field: String,
+    key: String,
+    identifier: String,
+    mark: String,
+    name: String,
+) -> Result<(), String> {
+    let expected = text_of(step)?.replace(&mark, &placeholder(&name));
+
+    world
+        .answer()?
+        .ensure_listed_item_reads(&key, &identifier, &field, &expected)
+}
+
+#[then(
+    regex = r"^the description of the answer is the story template with the placeholders (\S+), (\S+) and (\S+)$"
+)]
+fn the_description_is_the_story_template(
+    world: &mut AcceptanceWorld,
+    actor: String,
+    action: String,
+    consequence: String,
+) -> Result<(), String> {
+    let expected = format!(
+        "As an {}\nI want to {}\nSo that {}",
+        placeholder(&actor),
+        placeholder(&action),
+        placeholder(&consequence)
+    );
+
+    world.answer()?.ensure_reads("description", &expected)
 }
 
 #[then(regex = r#"^the issue "(.+)" (?:reads|has been sent):$"#)]

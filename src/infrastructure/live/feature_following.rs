@@ -26,7 +26,7 @@ impl FeatureFollowing {
             service,
             headers,
             feature_id,
-            changes: subscribe(),
+            changes: subscribe(feature_id),
             is_over: false,
         };
         let feature = following.feature().await?;
@@ -38,13 +38,10 @@ impl FeatureFollowing {
         if self.is_over {
             return None;
         }
-        let change = loop {
-            match self.changes.recv().await {
-                Ok(change) if change.feature_id == self.feature_id => break Some(change),
-                Ok(_) => continue,
-                Err(RecvError::Lagged(_)) => break None,
-                Err(RecvError::Closed) => return None,
-            }
+        let change = match self.changes.recv().await {
+            Ok(change) => Some(change),
+            Err(RecvError::Lagged(_)) => None,
+            Err(RecvError::Closed) => return None,
         };
 
         Some(match (change, self.feature().await) {

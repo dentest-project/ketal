@@ -1,4 +1,4 @@
-use super::names::Names;
+use super::{names::Names, placeholder::placeholder_in_words};
 use serde_json::Value;
 
 pub(crate) struct Answer<'a> {
@@ -83,6 +83,19 @@ impl<'a> Answer<'a> {
         }
     }
 
+    pub(crate) fn ensure_reads(&self, field: &str, expected: &str) -> Result<(), String> {
+        let actual = field_of(self.value, field)?;
+        let actual = actual.as_str().unwrap_or_default();
+
+        if actual == expected {
+            Ok(())
+        } else {
+            Err(format!(
+                "Expected the {field} to read:\n{expected}\n---\ngot:\n{actual}\n---"
+            ))
+        }
+    }
+
     pub(crate) fn ensure_lists_nothing(&self) -> Result<(), String> {
         match self.value {
             Value::Array(items) if items.is_empty() => Ok(()),
@@ -112,6 +125,7 @@ impl<'a> Answer<'a> {
                 .names
                 .name_of(text)
                 .map(str::to_owned)
+                .or_else(|| placeholder_in_words(text))
                 .unwrap_or_else(|| enumerated_in_words(text)),
             Value::Array(items) if items.is_empty() => "nothing".to_owned(),
             Value::Array(items) => items

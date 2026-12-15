@@ -3,7 +3,7 @@
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
     "description": "Requests are authenticated with a bearer token in the Authorization header: either the token returned by Login or an access token created with CreateAccessToken. An access token acts with the rights of its owner. It can never call the use cases that manage the account, its assistants or its access tokens, which fail with AccessTokenCannotManageAccount. With the read scope alone it only calls reading use cases, the others fail with AccessTokenNotAllowedToWrite.",
-    "version": "0.20.0"
+    "version": "0.20.1"
   },
   "methods": [
     {

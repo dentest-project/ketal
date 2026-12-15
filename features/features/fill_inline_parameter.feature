@@ -1,6 +1,6 @@
 Feature: Fill an inline parameter
   People allowed to write in a project fill the parameters of the steps of its draft features. A
-  placeholder such as <username> turns the scenario into an outline. A parameter made of a fixture
+  placeholder turns the scenario into an outline. A parameter made of a fixture
   element can show a fixture the feature uses instead of a content: it then follows the value the
   fixture gives to the property, or the names of the fixtures it links to for an association.
   When the parameter goes through an association to a property of the linked entity, it follows
@@ -49,11 +49,11 @@ Feature: Fill an inline parameter
       | feature       | Sign up                            |
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
-      | content       | <username>                         |
+      | placeholder   | username                           |
     Then the answer contains:
-      | scenarios' steps' params | <username>, address, doctor |
-      | scenarios' type          | outline, regular            |
-      | scenarios' examples      | username, nothing           |
+      | scenarios' steps' params | placeholder username, address, doctor |
+      | scenarios' type          | outline, regular                      |
+      | scenarios' examples      | username, nothing                     |
 
   Scenario: Showing a fixture in a parameter
     Given I am signed in as Alice

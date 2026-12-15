@@ -2,6 +2,7 @@ use super::{
     answer::camel_case,
     domain_model::DomainModel,
     names::Names,
+    placeholder::placeholder,
     sentence::{parts_of, template_of},
 };
 use serde_json::{Map, Value};
@@ -51,6 +52,7 @@ impl<'a> Arguments<'a> {
                 }
                 "examples" => Some(("examples", examples_of(value)?)),
                 "table" => Some(("content", table_of(value))),
+                "placeholder" => Some(("content", Value::String(placeholder(value)))),
                 "table template" => Some(("extraParamTemplate", template_of(value, self.names)?)),
                 "fixture cells" => Some(("fixtureCells", self.fixture_cells_of(value)?)),
                 "assistant" => Some((

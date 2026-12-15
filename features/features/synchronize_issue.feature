@@ -27,6 +27,9 @@ Feature: Synchronize an issue
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
       | content       | alice                              |
+    And I want to describe the feature with:
+      | feature     | Sign up                            |
+      | description | Visitors create their own account |
     And I want to link an issue with:
       | feature       | Sign up                                 |
       | issue tracker | jira                                    |
@@ -38,9 +41,7 @@ Feature: Synchronize an issue
     And the issue "https://acme.atlassian.net/browse/RKT-1" has been sent:
       ```
       {panel:bgColor=#e3fcef}
-      *As an <actor>*
-      *I want to <action>*
-      *So that <consequence>*
+      *Visitors create their own account*
       {panel}
       {panel:bgColor=#deebff}
       *Scenario: Signing up*

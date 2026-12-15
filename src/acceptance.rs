@@ -6,6 +6,7 @@ mod domain_model;
 mod follower;
 mod names;
 mod persistence;
+mod placeholder;
 mod reactions;
 mod sentence;
 mod steps;

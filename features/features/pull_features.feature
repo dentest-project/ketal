@@ -32,7 +32,10 @@ Feature: Pull features
 
   Scenario: Pulling the features
     Given I am signed in as Bob
-    When I want to tag the feature with:
+    When I want to describe the feature with:
+      | feature     | Sign up                            |
+      | description | Visitors create their own account |
+    And I want to tag the feature with:
       | feature | Sign up    |
       | tag     | smoke test |
     And I want to tag the scenario with:
@@ -49,7 +52,7 @@ Feature: Pull features
       | feature       | Sign up                            |
       | scenario step | Given I am signed in as {username} |
       | step part     | username                           |
-      | content       | <username>                         |
+      | placeholder   | username                           |
     And I want to fill the inline parameter with:
       | feature       | Sign up                |
       | scenario step | Then I see {message}   |
@@ -76,13 +79,11 @@ Feature: Pull features
       | display path           | path                      |
       | / / Accounts / Sign up | /accounts/sign-up.feature |
       | / / Home               | /home.feature             |
-    And the feature of the listed item with the path "/accounts/sign-up.feature" reads:
+    And the feature of the listed item with the path "/accounts/sign-up.feature" reads, where USERNAME stands for the placeholder username:
       ```
       @smoketest
       Feature: Sign up
-        As an <actor>
-        I want to <action>
-        So that <consequence>
+        Visitors create their own account
 
         Background:
           Given these accounts exist
@@ -91,7 +92,7 @@ Feature: Pull features
 
         @smoketest
         Scenario outline: Signing up
-          Given I am signed in as "<username>"
+          Given I am signed in as "USERNAME"
           Then I see "Welcome"
           And I receive the email
             """
@@ -126,6 +127,12 @@ Feature: Pull features
       | scenario step | When the patient {address} books a visit |
       | step part     | address                                  |
       | fixture       | Grace                                    |
+    And I want to describe the feature with:
+      | feature     | Home                           |
+      | description | Visitors land on the home page |
+    And I want to describe the feature with:
+      | feature     | Sign out                    |
+      | description | Members leave their session |
     And I want to mark the feature ready to dev with:
       | feature | Sign out |
     And I want to mark the feature ready to dev with:
@@ -138,9 +145,7 @@ Feature: Pull features
     Then the feature of the listed item with the path "/home.feature" reads:
       ```
       Feature: Home
-        As an <actor>
-        I want to <action>
-        So that <consequence>
+        Visitors land on the home page
 
         Background:
           Given there are the following dentists
@@ -158,9 +163,7 @@ Feature: Pull features
     And the feature of the listed item with the path "/accounts/sign-out.feature" reads:
       ```
       Feature: Sign out
-        As an <actor>
-        I want to <action>
-        So that <consequence>
+        Members leave their session
 
         Background:
           Given there are the following dentists

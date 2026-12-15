@@ -5,7 +5,7 @@ use crate::infrastructure::{
 use jsonrpc_usecase::RequestHeaders;
 use serde_json::Value;
 use std::time::Duration;
-use tokio::time::timeout;
+use tokio::{task::unconstrained, time::timeout};
 use uuid::Uuid;
 
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -56,7 +56,7 @@ impl Follower {
             .following
             .as_mut()
             .map_err(|error| format!("The feature could not be followed: {error}"))?;
-        let news = timeout(PATIENCE, following.next())
+        let news = timeout(PATIENCE, unconstrained(following.next()))
             .await
             .map_err(|_| "Nothing was received".to_owned())?
             .ok_or_else(|| "The following is over".to_owned())?;
@@ -72,7 +72,7 @@ impl Follower {
             .following
             .as_mut()
             .map_err(|error| format!("The feature could not be followed: {error}"))?;
-        match timeout(SILENCE, following.next()).await {
+        match timeout(SILENCE, unconstrained(following.next())).await {
             Err(_) => Ok(()),
             Ok(news) => Err(format!("Something was received: {news:?}")),
         }

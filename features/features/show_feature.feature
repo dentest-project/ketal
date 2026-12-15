@@ -21,13 +21,13 @@ Feature: Show a feature
     When I want to show the feature with:
       | feature | Sign up |
     Then the answer contains:
-      | title       | Sign up                                                    |
-      | status      | draft                                                      |
-      | folder      | Specs                                                      |
-      | description | As an <actor>\nI want to <action>\nSo that <consequence> |
-      | tags        | nothing                                                    |
-      | issues      | nothing                                                    |
-      | scenarios   | nothing                                                    |
+      | title     | Sign up |
+      | status    | draft   |
+      | folder    | Specs   |
+      | tags      | nothing |
+      | issues    | nothing |
+      | scenarios | nothing |
+    And the description of the answer is the story template with the placeholders actor, action and consequence
 
   Scenario: People outside a private project cannot read its features
     Given I am signed in as Carol
