@@ -20,10 +20,10 @@ use crate::{
             user::User,
         },
         error::{
-            BackgroundNotEmptyError, FeatureHasNoBackgroundError, FeatureNotDraftError,
-            FeatureNotFoundError, GatewayError, ProjectArchivedError, ScenarioNotABackgroundError,
-            ScenarioNotFoundError, UnexpectedError, UserNotAllowedToWriteInProjectError,
-            use_case_error,
+            BackgroundNotEmptyError, FeatureCannotCopyItsOwnBackgroundError,
+            FeatureHasNoBackgroundError, FeatureNotDraftError, FeatureNotFoundError, GatewayError,
+            ProjectArchivedError, ScenarioNotABackgroundError, ScenarioNotFoundError,
+            UnexpectedError, UserNotAllowedToWriteInProjectError, use_case_error,
         },
         usecases::outputs::feature::FeatureDetailedOutput,
     },
@@ -51,6 +51,7 @@ use_case_error! {
         ScenarioNotFound(ScenarioNotFoundError),
         ScenarioNotABackground(ScenarioNotABackgroundError),
         BackgroundNotEmpty(BackgroundNotEmptyError),
+        FeatureCannotCopyItsOwnBackground(FeatureCannotCopyItsOwnBackgroundError),
         FeatureHasNoBackground(FeatureHasNoBackgroundError),
         FeatureNotFound(FeatureNotFoundError),
         Gateway(GatewayError),
@@ -116,6 +117,7 @@ impl CopyBackgroundFromFeature {
         let source = self
             .retrieve_source_feature(&project, input.source_feature_id)
             .await?;
+        feature.ensure_is_not(&source)?;
         let source_background = source.background()?;
         let event = feature.copy_background(&background, &source_background, &user);
         let feature = self.record(&event, input.feature_id).await?;

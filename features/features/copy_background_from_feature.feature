@@ -63,6 +63,14 @@ Feature: Copy the background of another feature
       | source feature | Sign out |
     Then it fails because the feature has no background
 
+  Scenario: A feature cannot copy its own background
+    Given I am signed in as Alice
+    When I want to copy the background from feature with:
+      | feature        | Sign up |
+      | background     | Prelude |
+      | source feature | Sign up |
+    Then it fails because the feature cannot copy its own background
+
   Scenario: Backgrounds of another project cannot be copied
     Given I am signed in as Alice
     When I want to copy the background from feature with:

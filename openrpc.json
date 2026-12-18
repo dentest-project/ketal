@@ -944,6 +944,10 @@
           "message": "BackgroundNotEmpty"
         },
         {
+          "code": 20098,
+          "message": "FeatureCannotCopyItsOwnBackground"
+        },
+        {
           "code": 20066,
           "message": "FeatureHasNoBackground"
         },

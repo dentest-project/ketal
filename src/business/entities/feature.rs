@@ -41,8 +41,9 @@ use super::{
     tag::Tag,
 };
 use crate::business::error::{
-    FeatureAlreadyExistsError, FeatureHasNoBackgroundError, FeatureNotDraftError,
-    IssueNotFoundError, ScenarioNotFoundError, ScenarioStepNotFoundError, UnexpectedError,
+    FeatureAlreadyExistsError, FeatureCannotCopyItsOwnBackgroundError, FeatureHasNoBackgroundError,
+    FeatureNotDraftError, IssueNotFoundError, ScenarioNotFoundError, ScenarioStepNotFoundError,
+    UnexpectedError,
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -195,6 +196,17 @@ impl Feature {
             .find(|scenario_step| scenario_step.id == id)
             .cloned()
             .ok_or(ScenarioStepNotFoundError)
+    }
+
+    pub(crate) fn ensure_is_not(
+        &self,
+        source: &Feature,
+    ) -> Result<(), FeatureCannotCopyItsOwnBackgroundError> {
+        if self.id == source.id {
+            Err(FeatureCannotCopyItsOwnBackgroundError)
+        } else {
+            Ok(())
+        }
     }
 
     pub(crate) fn background(&self) -> Result<Scenario, FeatureHasNoBackgroundError> {
