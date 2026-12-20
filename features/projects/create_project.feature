@@ -27,6 +27,16 @@ Feature: Create a project
       | root folder  | /               |
       | permissions  | admin           |
 
+  Scenario: Creating a project with its description
+    Given I am signed in as Dave
+    When I want to create a project with:
+      | title       | My Side Project                 |
+      | visibility  | public                          |
+      | description | What I build during my weekends |
+    Then the answer contains:
+      | title       | My Side Project                 |
+      | description | What I build during my weekends |
+
   Scenario: A member allowed to create projects creates one in the organization
     Given I am signed in as Bob
     When I want to create a project with:

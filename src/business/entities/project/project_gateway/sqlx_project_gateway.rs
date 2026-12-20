@@ -43,7 +43,7 @@ impl From<sqlx::Error> for ProjectGatewayError {
 }
 
 const SELECT_PROJECTS: &str = r#"
-    SELECT project.id, project.title, project.slug,
+    SELECT project.id, project.title, project.slug, project.description,
            project.visibility::text AS visibility, project.root_path_id,
            project.organization_id, project.archived_at,
            organization.id AS related_organization_id,
@@ -272,14 +272,16 @@ impl ProjectGateway for SqlxProjectGateway {
             sqlx::query(
                 r#"
                 INSERT INTO project (
-                    id, title, slug, visibility, root_path_id, organization_id, archived_at
+                    id, title, slug, visibility, root_path_id, organization_id, archived_at,
+                    description
                 )
-                VALUES ($1, $2, $3, $4::project_visibility, $5, $6, $7)
+                VALUES ($1, $2, $3, $4::project_visibility, $5, $6, $7, $8)
                 ON CONFLICT (id) DO UPDATE SET
                     title = EXCLUDED.title,
                     slug = EXCLUDED.slug,
                     visibility = EXCLUDED.visibility,
-                    archived_at = EXCLUDED.archived_at
+                    archived_at = EXCLUDED.archived_at,
+                    description = EXCLUDED.description
                 "#,
             )
             .bind(project.id)
@@ -294,6 +296,7 @@ impl ProjectGateway for SqlxProjectGateway {
                     .map(|organization| organization.id),
             )
             .bind(project.archived_at.map(DateTime::<Utc>::from))
+            .bind(&project.description)
             .execute(&mut **connection)
             .await?;
 
@@ -414,6 +417,7 @@ fn project_from_row(
         id: row.try_get("id")?,
         title: row.try_get("title")?,
         slug: row.try_get("slug")?,
+        description: row.try_get("description")?,
         visibility,
         root_path,
         organization,

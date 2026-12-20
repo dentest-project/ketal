@@ -9,6 +9,7 @@ pub struct ProjectDetailedOutput {
     pub id: String,
     pub title: String,
     pub slug: String,
+    pub description: String,
     pub visibility: ProjectVisibility,
     pub root_folder: Option<PathListItemOutput>,
     pub organization: Option<OrganizationListItemOutput>,

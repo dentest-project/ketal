@@ -3,7 +3,7 @@
   "info": {
     "title": "Dentest Ketal JSON-RPC Documentation",
     "description": "Requests are authenticated with a bearer token in the Authorization header: either the token returned by Login or an access token created with CreateAccessToken. An access token acts with the rights of its owner. It can never call the use cases that manage the account, its assistants or its access tokens, which fail with AccessTokenCannotManageAccount. With the read scope alone it only calls reading use cases, the others fail with AccessTokenNotAllowedToWrite.",
-    "version": "0.20.1"
+    "version": "0.21.0"
   },
   "methods": [
     {
@@ -1433,6 +1433,14 @@
           }
         },
         {
+          "name": "description",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        {
           "name": "organizationId",
           "required": false,
           "schema": {
@@ -2139,6 +2147,65 @@
         {
           "code": 20049,
           "message": "FeatureNotDraft"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
+      "name": "DescribeProject",
+      "summary": "Describe a project.",
+      "description": "Archived projects cannot be changed. The authenticated user must have the right to administrate the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "description",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectDetailedOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": -32001,
+          "message": "Access denied"
+        },
+        {
+          "code": 20097,
+          "message": "AccessTokenNotAllowedToWrite"
+        },
+        {
+          "code": 20034,
+          "message": "ProjectArchived"
+        },
+        {
+          "code": 20019,
+          "message": "UserNotAllowedToAdministrateProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
         },
         {
           "code": 20002,
@@ -5978,6 +6045,45 @@
       ]
     },
     {
+      "name": "ShowProjectOverview",
+      "summary": "Show the overview of a project.",
+      "description": "Anyone may read a public project. Otherwise the authenticated user must be allowed to read the project. The overview counts the properties and fixtures of each entity, the scenarios and fixtures of each feature, and the steps of the project.",
+      "params": [
+        {
+          "name": "projectId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProjectOverviewOutput"
+        }
+      },
+      "errors": [
+        {
+          "code": 20017,
+          "message": "UserNotAllowedToReadProject"
+        },
+        {
+          "code": 20014,
+          "message": "ProjectNotFound"
+        },
+        {
+          "code": 20002,
+          "message": "GatewayError"
+        },
+        {
+          "code": 20009,
+          "message": "UnexpectedError"
+        }
+      ]
+    },
+    {
       "name": "StopUsingFixtureInFeature",
       "summary": "Stop using a fixture in a feature.",
       "description": "Archived projects cannot be changed. The authenticated user must be allowed to write in the project of the feature. Only a draft feature can be changed. The parameters that showed the fixture keep their value as plain content.",
@@ -7481,6 +7587,33 @@
           }
         }
       },
+      "DomainEntityOverviewOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "properties",
+          "fixtures"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fixtures": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "DomainEntitySummaryOutput": {
         "type": "object",
         "additionalProperties": false,
@@ -7891,6 +8024,50 @@
           },
           "link": {
             "type": "string"
+          }
+        }
+      },
+      "FeatureOverviewOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status",
+          "folder",
+          "scenarios",
+          "fixtures"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "ready_to_dev",
+              "live"
+            ]
+          },
+          "folder": {
+            "$ref": "#/components/schemas/PathListItemOutput"
+          },
+          "scenarios": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fixtures": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -8360,6 +8537,7 @@
           "id",
           "title",
           "slug",
+          "description",
           "visibility",
           "rootFolder",
           "organization",
@@ -8376,6 +8554,9 @@
             "type": "string"
           },
           "slug": {
+            "type": "string"
+          },
+          "description": {
             "type": "string"
           },
           "visibility": {
@@ -8538,6 +8719,33 @@
                 "read"
               ]
             }
+          }
+        }
+      },
+      "ProjectOverviewOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entities",
+          "features",
+          "steps"
+        ],
+        "properties": {
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainEntityOverviewOutput"
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureOverviewOutput"
+            }
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

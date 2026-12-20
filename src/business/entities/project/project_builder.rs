@@ -18,6 +18,11 @@ impl ProjectBuilder {
         self
     }
 
+    pub fn with_description(mut self, description: String) -> Self {
+        self.entity.description = description;
+        self
+    }
+
     pub fn with_visibility(mut self, visibility: ProjectVisibility) -> Self {
         self.entity.visibility = visibility;
         self
@@ -36,6 +41,7 @@ impl EntityBuilder<Project> for ProjectBuilder {
                 id: Uuid::new_v4(),
                 title: String::new(),
                 slug: String::new(),
+                description: String::new(),
                 visibility: ProjectVisibility::Private,
                 root_path: Some(
                     PathBuilder::init()

@@ -30,6 +30,7 @@ use uuid::Uuid;
 pub(crate) struct ProjectRecord {
     title: String,
     slug: String,
+    description: String,
     visibility: ProjectVisibility,
     pub(crate) root_path_id: Option<Uuid>,
     pub(crate) organization_id: Option<Uuid>,
@@ -91,6 +92,7 @@ pub(crate) fn project_from_record(
         id,
         title: record.title,
         slug: record.slug,
+        description: record.description,
         visibility: record.visibility,
         root_path: record
             .root_path_id
@@ -294,6 +296,7 @@ impl ProjectGateway for InMemoryProjectGateway {
                 ProjectRecord {
                     title: project.title.clone(),
                     slug: project.slug.clone(),
+                    description: project.description.clone(),
                     visibility: project.visibility,
                     root_path_id: project.root_path.as_ref().map(|root_path| root_path.id),
                     organization_id,

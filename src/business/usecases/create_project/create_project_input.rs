@@ -10,5 +10,9 @@ pub struct CreateProjectInput {
     pub title: String,
     pub visibility: ProjectVisibility,
     #[serde(default)]
+    #[transform(trim)]
+    #[validate(length(max = 1024))]
+    pub description: String,
+    #[serde(default)]
     pub organization_id: Option<Uuid>,
 }

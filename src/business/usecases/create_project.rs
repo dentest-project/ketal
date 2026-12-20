@@ -115,7 +115,12 @@ impl CreateProject {
             None => None,
         };
         let project = self
-            .create_project(input.title, input.visibility, organization.as_ref())
+            .create_project(
+                input.title,
+                input.description,
+                input.visibility,
+                organization.as_ref(),
+            )
             .await?;
         let membership = self.make_creator_administrate(&project, &user).await?;
 
@@ -161,11 +166,13 @@ impl CreateProject {
     async fn create_project(
         &self,
         title: String,
+        description: String,
         visibility: ProjectVisibility,
         organization: Option<&Organization>,
     ) -> Result<Project, CreateProjectError> {
         let builder = ProjectBuilder::init()
             .with_title(title)
+            .with_description(description)
             .with_visibility(visibility);
         let project = match organization {
             Some(organization) => builder.within(organization),

@@ -73,6 +73,7 @@ impl From<ProjectSeenBy<'_>> for ProjectDetailedOutput {
             id: seen.project.id.to_string(),
             title: seen.project.title.clone(),
             slug: seen.project.slug.clone(),
+            description: seen.project.description.clone(),
             visibility: seen.project.visibility,
             root_folder: seen
                 .project

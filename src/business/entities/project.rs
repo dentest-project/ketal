@@ -33,6 +33,7 @@ pub struct Project {
     pub(super) id: Uuid,
     title: String,
     slug: String,
+    description: String,
     visibility: ProjectVisibility,
     pub(super) root_path: Option<Path>,
     pub(in crate::business::entities) organization: Option<Organization>,
@@ -43,6 +44,10 @@ impl Project {
     pub(crate) fn rename(&mut self, title: String) {
         self.slug = slug_from_title(&title);
         self.title = title;
+    }
+
+    pub(crate) fn describe(&mut self, description: String) {
+        self.description = description;
     }
 
     pub(crate) fn change_visibility(&mut self, visibility: ProjectVisibility) {

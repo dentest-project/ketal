@@ -6,8 +6,9 @@ use crate::business::usecases::outputs::{
     domain_entity::DomainEntitySummaryOutput,
     feature::{
         ExampleOutput, FeatureDetailedOutput, FeatureFixtureColumnOutput, FeatureFixtureOutput,
-        FeatureFixtureTableOutput, FeatureIssueOutput, FeatureSummaryOutput, PulledFeatureOutput,
-        ScenarioOutput, ScenarioStepOutput, StepParameterOutput, StepPartReferenceOutput,
+        FeatureFixtureTableOutput, FeatureIssueOutput, FeatureOverviewOutput, FeatureSummaryOutput,
+        PulledFeatureOutput, ScenarioOutput, ScenarioStepOutput, StepParameterOutput,
+        StepPartReferenceOutput,
     },
     tag::TagOutput,
 };
@@ -19,6 +20,24 @@ impl From<&Feature> for FeatureSummaryOutput {
             title: feature.title.clone(),
             slug: feature.slug.clone(),
             status: feature.status,
+        }
+    }
+}
+
+impl From<&Feature> for FeatureOverviewOutput {
+    fn from(feature: &Feature) -> Self {
+        Self {
+            id: feature.id.to_string(),
+            title: feature.title.clone(),
+            slug: feature.slug.clone(),
+            status: feature.status,
+            folder: (&feature.folder).into(),
+            scenarios: feature
+                .scenarios
+                .iter()
+                .filter(|scenario| !scenario.background)
+                .count(),
+            fixtures: feature.fixtures.len(),
         }
     }
 }
