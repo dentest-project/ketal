@@ -120,7 +120,7 @@ impl FeatureWriting {
         let kind = match scenario.kind() {
             ScenarioType::Background => None,
             ScenarioType::Regular => Some("Scenario"),
-            ScenarioType::Outline => Some("Scenario outline"),
+            ScenarioType::Outline => Some("Scenario Outline"),
         };
         match (self, kind) {
             (Self::Gherkin { .. }, None) => "  Background:".to_owned(),

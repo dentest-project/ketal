@@ -91,7 +91,7 @@ Feature: Pull features
             | Ada  | admin |
 
         @smoketest
-        Scenario outline: Signing up
+        Scenario Outline: Signing up
           Given I am signed in as "USERNAME"
           Then I see "Welcome"
           And I receive the email
